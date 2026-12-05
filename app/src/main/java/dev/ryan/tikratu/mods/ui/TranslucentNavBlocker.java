@@ -109,6 +109,10 @@ public class TranslucentNavBlocker {
                     afterWrapper = true;
                 } else if (afterWrapper && child.getClass() == View.class) {
                     spacer = child;
+                    // Medida exacta: lo que el espaciador visible le quitaba al feed.
+                    if (child.getVisibility() == View.VISIBLE && child.getHeight() > 0) {
+                        barSpace = child.getHeight();
+                    }
                     if (barSpace <= 0) {
                         ViewGroup.LayoutParams lp = child.getLayoutParams();
                         if (lp != null && lp.height > 0) barSpace = lp.height;
