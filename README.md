@@ -10,6 +10,10 @@ Ver [DISCLAIMER.md](DISCLAIMER.md) antes de usarlo.
 
 Nace del análisis de un mod de terceros para TikTok (repack cerrado, re-firmado con certificado ajeno, con protección de código nativo tipo VM) hecho como trabajo de la materia **Protección de Software**. La idea de TikRatu es lograr una funcionalidad similar (por ahora: sacar el flag de "esto es un anuncio" del feed) de forma **abierta, auditable y sin tocar el binario de TikTok**, usando la técnica de hooking en runtime en vez de parchear+re-firmar un APK.
 
+## 0.9.3 — API moderna de LSPosed (libxposed API 102) (2026-12-05)
+
+LSPosed marcaba TikRatu como "legacy" y avisaba de que la API clásica (rovo89) se eliminará. Ahora `Module` extiende `XposedModule` (API 102) y una capa `compat/` traduce `XposedHelpers`/`XC_MethodHook` a la API nueva, así que los blockers no cambian. El ámbito (solo TikTok) va en `META-INF/xposed/scope.list`. Como el módulo ya no se engancha a su propia app, "Módulo activo" se calcula sin hooks: `PrefsProvider` anota cuándo TikTok (con el módulo cargado) leyó los ajustes, y cuenta si fue después de instalar esta compilación. Requiere LSPosed con API 101 o superior.
+
 ## 0.9.2 — TikTok 48.0.4 (Google Play) y modo ligero (2026-12-04)
 
 Verificado estáticamente contra el APK de Play **48.0.4** (`versionCode 2024800040`): todas las clases y métodos que usan los hooks siguen existiendo, salvo el getter de región "core", que el ofuscador movió de `X.03am` a **`X.03vN.LIZIZ()`** (es el `invoke-static` dentro de `RegionService.getRegion()`). `RegionBlocker` ahora prueba una lista de candidatos y solo engancha uno si es `static String ()`.
