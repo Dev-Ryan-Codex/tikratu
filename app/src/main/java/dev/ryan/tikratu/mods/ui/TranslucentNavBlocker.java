@@ -47,6 +47,10 @@ public class TranslucentNavBlocker {
     private static int videoAreaId;
     private static int videoFrameId;
     private static int stickerAreaId;
+    private static int containerAreaId;
+    private static int stickerContainerId;
+    /** Alto del espaciador original (= alto de la barra) antes de ocultarlo. */
+    private static int barSpace;
     private static boolean loggedDiag;
 
     public void block(ClassLoader classLoader) {
@@ -91,6 +95,8 @@ public class TranslucentNavBlocker {
             videoAreaId = res.getIdentifier("video_visible_area_container", "id", pkg);
             videoFrameId = res.getIdentifier("video_adapted_wrapper_container", "id", pkg);
             stickerAreaId = res.getIdentifier("video_visible_area_container_sticker", "id", pkg);
+            containerAreaId = res.getIdentifier("video_container_area", "id", pkg);
+            stickerContainerId = res.getIdentifier("video_sticker_container_area", "id", pkg);
         }
         View spacer = null;
         View c = containerId != 0 ? root.findViewById(containerId) : null;
@@ -105,6 +111,7 @@ public class TranslucentNavBlocker {
                 } else if (afterWrapper && child.getClass() == View.class) {
                     spacer = child;
                     if (child.getVisibility() != View.GONE) {
+                        if (child.getHeight() > 0) barSpace = child.getHeight();
                         HiddenViews.hide(child, Prefs.KEY_TRANSLUCENT_NAV);
                     }
                 }
@@ -152,20 +159,39 @@ public class TranslucentNavBlocker {
         }
     }
 
+    /**
+     * Sin tocar el tamaño del video: si el area del reproductor crece, TikTok
+     * recalcula el escalado y el video se ve estirado. Por eso el contenedor
+     * recibe un padding inferior igual al alto de la barra (el reproductor
+     * queda exactamente del tamaño original) y luego solo se desplaza hacia
+     * abajo con translationY hasta tocar el borde.
+     */
     private static void alignCells(ViewGroup cells) {
+        if (barSpace <= 0) return;
         for (int i = 0; i < cells.getChildCount(); i++) {
             View cell = cells.getChildAt(i);
+            keepSize(cell.findViewById(containerAreaId));
+            keepSize(stickerContainerId != 0 ? cell.findViewById(stickerContainerId) : null);
             View area = cell.findViewById(videoAreaId);
             View frame = area != null ? area.findViewById(videoFrameId) : null;
-            if (frame == null || frame.getHeight() == 0) continue;
+            if (frame == null || frame.getHeight() == 0 || area.getHeight() == 0) continue;
             int areaH = area.getHeight();
             int gap = areaH - frame.getBottom();
-            float shift = (gap > 0 && frame.getHeight() * 5 >= areaH * 4) ? gap : 0f;
+            // Solo videos casi a pantalla completa; los horizontales quedan como siempre.
+            float shift = frame.getHeight() * 5 >= areaH * 4 ? barSpace + Math.max(gap, 0) : 0f;
             if (area.getTranslationY() != shift) {
                 area.setTranslationY(shift);
                 View stickers = stickerAreaId != 0 ? cell.findViewById(stickerAreaId) : null;
                 if (stickers != null) stickers.setTranslationY(shift);
             }
+        }
+    }
+
+    private static void keepSize(View v) {
+        if (v != null && v.getPaddingBottom() != barSpace) {
+            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), barSpace);
+            // Si no, el video desplazado se recorta justo donde empieza el padding.
+            if (v instanceof ViewGroup) ((ViewGroup) v).setClipToPadding(false);
         }
     }
 
