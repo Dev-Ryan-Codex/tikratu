@@ -1,0 +1,147 @@
+package dev.ryan.tikratu.mods.ui;
+
+import android.content.res.Resources;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XposedHelpers;
+import dev.ryan.tikratu.Xposed.RuntimeSettings;
+import dev.ryan.tikratu.utils.Prefs;
+import dev.ryan.tikratu.utils.log.ModuleLog;
+
+/**
+ * Barra inferior (Inicio / Amigos / + / Mensajes / Perfil) translucida, con el
+ * video del feed pasando por debajo.
+ *
+ * Estructura verificada en TikTok 48.0.4 (dumpsys activity top):
+ *
+ *   VideoSeekBarMaskView (0..2335)            <- nombre de clase estable
+ *     yme > ... > viewpager_container (LinearLayout vertical)
+ *         top_space
+ *         view_pager_layout_wrapper (feed, 0..2203)
+ *         cuv: View espaciador (2203..2335) = alto de la barra
+ *     cv1: View divisor de 1 px (2202..2203)
+ *     osm: la barra (X.048j ofuscada, 2203..2335)
+ *
+ * Los ids viewpager_container / view_pager_layout_wrapper no estan ofuscados;
+ * la barra y el divisor se reconocen por geometria (pegados al borde inferior
+ * del VideoSeekBarMaskView). Ocultar el espaciador hace que el feed ocupe
+ * tambien la franja de la barra, y al fondo de la barra se le baja la alpha.
+ *
+ * Es un cambio de layout: solo se instala si el toggle esta activo al abrir
+ * TikTok (con el toggle apagado no hay ningun hook).
+ */
+public class TranslucentNavBlocker {
+    private static final String MASK_VIEW = "com.ss.android.ugc.aweme.feed.ui.seekbar.VideoSeekBarMaskView";
+    /** Opacidad del fondo de la barra (0-255): ~45 %. */
+    private static final int BAR_ALPHA = 115;
+    private static final int TAG_BAR_BG = 0x7e0a0002;
+
+    private static int containerId;
+    private static int wrapperId;
+    private static boolean loggedDiag;
+
+    public void block(ClassLoader classLoader) {
+        if (!RuntimeSettings.enabled(Prefs.KEY_TRANSLUCENT_NAV, false)) {
+            return;
+        }
+        Class<?> mask = XposedHelpers.findClassIfExists(MASK_VIEW, classLoader);
+        if (mask == null) {
+            ModuleLog.line("(TikRatu | TranslucentNav): VideoSeekBarMaskView no existe en esta version");
+            return;
+        }
+        XposedBridge.hookAllConstructors(mask, new XC_MethodHook() {
+            protected void afterHookedMethod(XC_MethodHook.MethodHookParam param) {
+                final ViewGroup root = (ViewGroup) param.thisObject;
+                root.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        try {
+                            apply(root);
+                        } catch (Throwable t) {
+                            ModuleLog.line("(TikRatu | TranslucentNav): error (" + t + ")");
+                            root.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                        }
+                    }
+                });
+            }
+        });
+        ModuleLog.line("(TikRatu | TranslucentNav): hooked VideoSeekBarMaskView");
+    }
+
+    private static void apply(ViewGroup root) {
+        int h = root.getHeight();
+        if (h == 0 || !RuntimeSettings.enabled(Prefs.KEY_TRANSLUCENT_NAV, false)) {
+            return;
+        }
+        // 1) Espaciador del feed: el View simple que va despues del wrapper.
+        if (containerId == 0) {
+            Resources res = root.getResources();
+            String pkg = root.getContext().getPackageName();
+            containerId = res.getIdentifier("viewpager_container", "id", pkg);
+            wrapperId = res.getIdentifier("view_pager_layout_wrapper", "id", pkg);
+        }
+        View spacer = null;
+        View c = containerId != 0 ? root.findViewById(containerId) : null;
+        if (c instanceof ViewGroup) {
+            ViewGroup container = (ViewGroup) c;
+            boolean afterWrapper = false;
+            for (int i = 0; i < container.getChildCount(); i++) {
+                View child = container.getChildAt(i);
+                if (child.getId() == wrapperId) {
+                    afterWrapper = true;
+                } else if (afterWrapper && child.getClass() == View.class) {
+                    spacer = child;
+                    if (child.getVisibility() != View.GONE) {
+                        HiddenViews.hide(child, Prefs.KEY_TRANSLUCENT_NAV);
+                    }
+                }
+            }
+        }
+        // 2) Barra y divisor: hijos directos pegados al borde inferior.
+        View bar = null;
+        View divider = null;
+        for (int i = 0; i < root.getChildCount(); i++) {
+            View child = root.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            int top = child.getTop();
+            int bottom = child.getBottom();
+            if (child instanceof ViewGroup && bottom == h && top > h * 3 / 4 && child.getWidth() == root.getWidth()) {
+                bar = child;
+                tint(child);
+            } else if (child.getClass() == View.class && child.getHeight() <= 4 && top > h * 3 / 4) {
+                divider = child;
+                HiddenViews.hide(child, Prefs.KEY_TRANSLUCENT_NAV);
+            }
+        }
+        if (!loggedDiag && bar != null) {
+            loggedDiag = true;
+            Drawable bg = bar.getBackground();
+            ModuleLog.line("(TikRatu | TranslucentNav): barra " + bar.getClass().getName() + " [" + bar.getTop() + "-" + bar.getBottom()
+                    + "] fondo=" + (bg == null ? "null" : bg.getClass().getName()) + " espaciador=" + (spacer != null) + " divisor=" + (divider != null));
+        }
+    }
+
+    /** Baja la alpha del fondo de la barra; se reaplica si TikTok le pone otro (cambio de pestaña). */
+    private static void tint(View bar) {
+        Drawable bg = bar.getBackground();
+        if (bg == null || bar.getTag(TAG_BAR_BG) == bg) {
+            return;
+        }
+        if (bg instanceof ColorDrawable) {
+            int color = ((ColorDrawable) bg).getColor();
+            if (Color.alpha(color) > BAR_ALPHA) {
+                bar.setBackgroundColor(Color.argb(BAR_ALPHA, Color.red(color), Color.green(color), Color.blue(color)));
+            }
+        } else {
+            bg = bg.mutate();
+            bg.setAlpha(BAR_ALPHA);
+        }
+        bar.setTag(TAG_BAR_BG, bar.getBackground());
+    }
+}

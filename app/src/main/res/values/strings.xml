@@ -105,6 +105,8 @@
     <string name="feature_hide_pendant_desc">Oculta el widget flotante de actividades y recompensas que TikTok pone sobre el feed (SpecActWidget).</string>
     <string name="feature_hide_captcha_title">Ocultar CAPTCHA</string>
     <string name="feature_hide_captcha_desc">No muestra el dialogo de verificacion CAPTCHA. Puede hacer que el login u otras acciones fallen o se queden esperando (SecApiImpl.popCaptcha).</string>
+    <string name="feature_translucent_nav_title">Barra inferior translúcida</string>
+    <string name="feature_translucent_nav_desc">La barra de Inicio, Amigos, Mensajes y Perfil se vuelve semitransparente y el video se ve por debajo. Requiere reiniciar TikTok.</string>
     <string name="feature_hide_tako_title">Ocultar Tako AI</string>
     <string name="feature_hide_tako_desc">Quita del feed el boton del asistente de IA de TikTok (TakoAssem).</string>
     <string name="feature_stop_loop_title">Dejar de reproducir en bucle</string>

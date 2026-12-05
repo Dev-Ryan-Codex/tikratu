@@ -18,6 +18,7 @@ import dev.ryan.tikratu.mods.interaction.ScreenCaptureBlocker;
 import dev.ryan.tikratu.mods.interaction.StopVideoLoopingBlocker;
 import dev.ryan.tikratu.mods.ui.PendantBlocker;
 import dev.ryan.tikratu.mods.ui.TakoAiBlocker;
+import dev.ryan.tikratu.mods.ui.TranslucentNavBlocker;
 import dev.ryan.tikratu.mods.media.DownloadUnlockBlocker;
 import dev.ryan.tikratu.mods.media.PhotoWatermarkBlocker;
 import dev.ryan.tikratu.mods.media.UrlSanitizerBlocker;
@@ -85,6 +86,7 @@ public class Module implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         new FontStyleBlocker().block(cl);
         new TakoAiBlocker().block(cl);
         new PendantBlocker().block(cl);
+        new TranslucentNavBlocker().block(cl);
         new FeedFilterBlocker().block(cl);
         new StopVideoLoopingBlocker().block(cl);
         new PlaybackSpeedBlocker().block(cl);
