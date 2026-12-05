@@ -44,6 +44,9 @@ public class TranslucentNavBlocker {
 
     private static int containerId;
     private static int wrapperId;
+    private static int videoAreaId;
+    private static int videoFrameId;
+    private static int stickerAreaId;
     private static boolean loggedDiag;
 
     public void block(ClassLoader classLoader) {
@@ -85,6 +88,9 @@ public class TranslucentNavBlocker {
             String pkg = root.getContext().getPackageName();
             containerId = res.getIdentifier("viewpager_container", "id", pkg);
             wrapperId = res.getIdentifier("view_pager_layout_wrapper", "id", pkg);
+            videoAreaId = res.getIdentifier("video_visible_area_container", "id", pkg);
+            videoFrameId = res.getIdentifier("video_adapted_wrapper_container", "id", pkg);
+            stickerAreaId = res.getIdentifier("video_visible_area_container_sticker", "id", pkg);
         }
         View spacer = null;
         View c = containerId != 0 ? root.findViewById(containerId) : null;
@@ -95,6 +101,7 @@ public class TranslucentNavBlocker {
                 View child = container.getChildAt(i);
                 if (child.getId() == wrapperId) {
                     afterWrapper = true;
+                    alignVideos(child);
                 } else if (afterWrapper && child.getClass() == View.class) {
                     spacer = child;
                     if (child.getVisibility() != View.GONE) {
@@ -127,10 +134,43 @@ public class TranslucentNavBlocker {
         }
     }
 
+    /**
+     * TikTok centra el video en su area; con el feed extendido, un video 9:16
+     * deja una banda negra justo detras de la barra. Si el video ocupa casi
+     * toda la altura, se baja hasta el borde inferior para que se vea a traves
+     * de la barra. Los horizontales (mucho mas bajos) se dejan centrados.
+     */
+    private static void alignVideos(View wrapper) {
+        if (videoAreaId == 0 || videoFrameId == 0 || !(wrapper instanceof ViewGroup)) return;
+        View pager = ((ViewGroup) wrapper).getChildCount() > 0 ? ((ViewGroup) wrapper).getChildAt(0) : null;
+        if (!(pager instanceof ViewGroup)) return;
+        ViewGroup cells = (ViewGroup) pager;
+        for (int i = 0; i < cells.getChildCount(); i++) {
+            View cell = cells.getChildAt(i);
+            View area = cell.findViewById(videoAreaId);
+            View frame = area != null ? area.findViewById(videoFrameId) : null;
+            if (frame == null || frame.getHeight() == 0) continue;
+            int areaH = area.getHeight();
+            int gap = areaH - frame.getBottom();
+            float shift = (gap > 0 && frame.getHeight() * 5 >= areaH * 4) ? gap : 0f;
+            if (area.getTranslationY() != shift) {
+                area.setTranslationY(shift);
+                View stickers = stickerAreaId != 0 ? cell.findViewById(stickerAreaId) : null;
+                if (stickers != null) stickers.setTranslationY(shift);
+            }
+        }
+    }
+
     /** Baja la alpha del fondo de la barra; se reaplica si TikTok le pone otro (cambio de pestaña). */
     private static void tint(View bar) {
         Drawable bg = bar.getBackground();
-        if (bg == null || bar.getTag(TAG_BAR_BG) == bg) {
+        if (bar.getTag(TAG_BAR_BG) == bg && bg != null) {
+            return;
+        }
+        if (bg == null) {
+            // En 48.0.4 la barra no tiene fondo propio (el negro era el hueco detras).
+            bar.setBackgroundColor(Color.argb(BAR_ALPHA, 0, 0, 0));
+            bar.setTag(TAG_BAR_BG, bar.getBackground());
             return;
         }
         if (bg instanceof ColorDrawable) {
