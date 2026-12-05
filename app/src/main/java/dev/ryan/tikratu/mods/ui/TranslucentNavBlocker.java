@@ -107,16 +107,21 @@ public class TranslucentNavBlocker {
                 View child = container.getChildAt(i);
                 if (child.getId() == wrapperId) {
                     afterWrapper = true;
-                    alignVideos(child);
                 } else if (afterWrapper && child.getClass() == View.class) {
                     spacer = child;
+                    if (barSpace <= 0) {
+                        ViewGroup.LayoutParams lp = child.getLayoutParams();
+                        if (lp != null && lp.height > 0) barSpace = lp.height;
+                        else if (child.getHeight() > 0) barSpace = child.getHeight();
+                    }
                     if (child.getVisibility() != View.GONE) {
-                        if (child.getHeight() > 0) barSpace = child.getHeight();
                         HiddenViews.hide(child, Prefs.KEY_TRANSLUCENT_NAV);
                     }
                 }
             }
         }
+        // 3) (tras conocer barSpace) Videos: mismo tamano, solo desplazados.
+        // Se hace al final del metodo; ver alignVideos.
         // 2) Barra y divisor: hijos directos pegados al borde inferior.
         View bar = null;
         View divider = null;
@@ -128,16 +133,23 @@ public class TranslucentNavBlocker {
             if (child instanceof ViewGroup && bottom == h && top > h * 3 / 4 && child.getWidth() == root.getWidth()) {
                 bar = child;
                 tint(child);
+                if (barSpace <= 0) barSpace = child.getHeight();
             } else if (child.getClass() == View.class && child.getHeight() <= 4 && top > h * 3 / 4) {
                 divider = child;
                 HiddenViews.hide(child, Prefs.KEY_TRANSLUCENT_NAV);
+            }
+        }
+        if (c instanceof ViewGroup) {
+            ViewGroup container = (ViewGroup) c;
+            for (int i = 0; i < container.getChildCount(); i++) {
+                if (container.getChildAt(i).getId() == wrapperId) alignVideos(container.getChildAt(i));
             }
         }
         if (!loggedDiag && bar != null) {
             loggedDiag = true;
             Drawable bg = bar.getBackground();
             ModuleLog.line("(TikRatu | TranslucentNav): barra " + bar.getClass().getName() + " [" + bar.getTop() + "-" + bar.getBottom()
-                    + "] fondo=" + (bg == null ? "null" : bg.getClass().getName()) + " espaciador=" + (spacer != null) + " divisor=" + (divider != null));
+                    + "] fondo=" + (bg == null ? "null" : bg.getClass().getName()) + " espaciador=" + (spacer != null) + " divisor=" + (divider != null) + " barSpace=" + barSpace);
         }
     }
 
