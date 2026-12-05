@@ -192,9 +192,13 @@ public class TranslucentNavBlocker {
             View frame = area != null ? area.findViewById(videoFrameId) : null;
             if (frame == null || frame.getHeight() == 0 || area.getHeight() == 0) continue;
             int areaH = area.getHeight();
-            int gap = areaH - frame.getBottom();
+            // Borde inferior del video dentro de la celda (sin contar traslaciones).
+            int frameBottom = frame.getBottom();
+            for (View v = (View) frame.getParent(); v != null && v != cell; v = (View) v.getParent()) {
+                frameBottom += v.getTop();
+            }
             // Solo videos casi a pantalla completa; los horizontales quedan como siempre.
-            float shift = frame.getHeight() * 5 >= areaH * 4 ? barSpace + Math.max(gap, 0) : 0f;
+            float shift = frame.getHeight() * 5 >= areaH * 4 ? Math.max(cell.getHeight() - frameBottom, 0) : 0f;
             if (area.getTranslationY() != shift) {
                 area.setTranslationY(shift);
                 View stickers = stickerAreaId != 0 ? cell.findViewById(stickerAreaId) : null;
