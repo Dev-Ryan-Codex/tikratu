@@ -47,9 +47,22 @@ public class Module implements IXposedHookLoadPackage, IXposedHookZygoteInit {
             if (!TARGET_PACKAGE.equals(lpparam.packageName)) {
                 return;
             }
-            ModuleLog.line("(TikRatu): cargando en " + lpparam.packageName + " (proceso " + lpparam.processName + ")");
-            XposedHelpers.findAndHookMethod(Application.class, "attach", new Object[]{Context.class, new XC_MethodHook() { // from class: dev.ryan.tikratu.Xposed.Module.1
+            // TikTok levanta muchos procesos (:push, :pushservice, :downloader,
+            // :miniapp*, :sandboxed...). Todas las features viven en el proceso
+            // principal; cargar los hooks en los demas solo gastaba RAM (un hilo,
+            // una cache de prefs y decenas de hooks por proceso).
+            if (!TARGET_PACKAGE.equals(lpparam.processName)) {
+                return;
+            }
+            ModuleLog.line("(TikRatu): cargando en " + lpparam.packageName);
+            XposedHelpers.findAndHookMethod(Application.class, "attach", new Object[]{Context.class, new XC_MethodHook() {
+                private boolean done;
+
                 protected void afterHookedMethod(XC_MethodHook.MethodHookParam param) {
+                    if (done) {
+                        return;
+                    }
+                    done = true;
                     Module.this.installHooks(lpparam, (Context) param.thisObject);
                 }
             }});

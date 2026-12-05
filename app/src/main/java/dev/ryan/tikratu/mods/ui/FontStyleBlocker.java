@@ -19,6 +19,11 @@ public class FontStyleBlocker {
     private static volatile boolean loggedSwap;
 
     public void block(ClassLoader classLoader) {
+        // TikTok crea sus Typeface al arrancar, asi que el cambio de fuente ya
+        // requeria reiniciarlo: con el toggle apagado no se instala nada.
+        if (!RuntimeSettings.enabled(Prefs.KEY_FONT_STYLE_BLOCKER, false)) {
+            return;
+        }
         try {
             Class<?> builder = XposedHelpers.findClass("android.graphics.Typeface$Builder", classLoader);
             try {

@@ -25,18 +25,27 @@ public class WatermarkBlocker {
     private static final long RESOLVE_TIMEOUT_MS = 2500;
     private static final int TRANSCODE_NO_WATERMARK = 1;
     private static final String VIDEO_CLASS = "com.ss.android.ugc.aweme.feed.model.Video";
-    private static final Map<Object, String> shareUrlByVideo = Collections.synchronizedMap(new WeakHashMap());
-    private static final ExecutorService NETWORK_EXECUTOR = Executors.newSingleThreadExecutor(new ThreadFactory() { // from class: dev.ryan.tikratu.mods.media.WatermarkBlocker$$ExternalSyntheticLambda1
-        @Override // java.util.concurrent.ThreadFactory
-        public final Thread newThread(Runnable runnable) {
-            return WatermarkBlocker.lambda$static$0(runnable);
+    private static final String[] CLEAN_ADDR_GETTERS = {"getNewDownloadAddr", "getUIAlikeDownloadAddr", "getCaptionDownloadAddr"};
+    /** Resultados de tikwm (incluye fallos como ""), para no repetir la peticion de red. */
+    private static final Map<String, String> RESOLVED = Collections.synchronizedMap(new java.util.LinkedHashMap<String, String>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+            return size() > 32;
         }
     });
+    private static final Map<Object, String> shareUrlByVideo = Collections.synchronizedMap(new WeakHashMap());
+    /** Hilo de red bajo demanda: se crea en la primera peticion y muere tras 30 s sin uso. */
+    private static final ExecutorService NETWORK_EXECUTOR = newNetworkExecutor();
 
-    static /* synthetic */ Thread lambda$static$0(Runnable r) {
-        Thread t = new Thread(r, "TikRatu-tikwm");
-        t.setDaemon(true);
-        return t;
+    private static ExecutorService newNetworkExecutor() {
+        java.util.concurrent.ThreadPoolExecutor ex = new java.util.concurrent.ThreadPoolExecutor(
+                1, 1, 30, TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<Runnable>(), r -> {
+                    Thread t = new Thread(r, "TikRatu-tikwm");
+                    t.setDaemon(true);
+                    return t;
+                });
+        ex.allowCoreThreadTimeOut(true);
+        return ex;
     }
 
     public void block(ClassLoader classLoader) {
@@ -55,14 +64,18 @@ public class WatermarkBlocker {
             ModuleLog.line("(TikRatu | WatermarkBlocker): no se pudo hookear getTranscode (" + t.getMessage() + ")");
         }
         try {
-            XposedHelpers.findAndHookMethod(AWEME_CLASS, classLoader, "getVideo", new Object[]{new XC_MethodHook() { // from class: dev.ryan.tikratu.mods.media.WatermarkBlocker.2
+            final java.lang.reflect.Method getShareUrl = XposedHelpers.findMethodExact(AWEME_CLASS, classLoader, "getShareUrl");
+            XposedHelpers.findAndHookMethod(AWEME_CLASS, classLoader, "getVideo", new Object[]{new XC_MethodHook() {
+                // Camino muy caliente (se llama en cada bind/scroll): sin reflexion
+                // por nombre, sin trabajo si el toggle esta apagado o ya se guardo.
                 protected void afterHookedMethod(XC_MethodHook.MethodHookParam param) {
                     Object video = param.getResult();
-                    if (video == null) {
+                    if (video == null || !RuntimeSettings.enabled(Prefs.KEY_WATERMARK_BLOCKER, true)
+                            || WatermarkBlocker.shareUrlByVideo.containsKey(video)) {
                         return;
                     }
                     try {
-                        Object shareUrl = XposedHelpers.callMethod(param.thisObject, "getShareUrl", new Object[0]);
+                        Object shareUrl = getShareUrl.invoke(param.thisObject);
                         if ((shareUrl instanceof String) && !((String) shareUrl).isEmpty()) {
                             WatermarkBlocker.shareUrlByVideo.put(video, (String) shareUrl);
                         }
@@ -76,47 +89,34 @@ public class WatermarkBlocker {
         try {
             XposedHelpers.findAndHookMethod(VIDEO_CLASS, classLoader, "getDownloadAddr", new Object[]{new XC_MethodHook() { // from class: dev.ryan.tikratu.mods.media.WatermarkBlocker.3
                 protected void afterHookedMethod(XC_MethodHook.MethodHookParam param) {
-                    if (RuntimeSettings.enabled(Prefs.KEY_WATERMARK_BLOCKER, true)) {
-                        Object original = param.getResult();
-                        Object video = param.thisObject;
-                        Object newDownloadAddr = WatermarkBlocker.safeCall(video, "getNewDownloadAddr");
-                        Object uiAlikeAddr = WatermarkBlocker.safeCall(video, "getUIAlikeDownloadAddr");
-                        Object captionDownloadAddr = WatermarkBlocker.safeCall(video, "getCaptionDownloadAddr");
-                        Object noWatermarkAddr = WatermarkBlocker.safeCall(video, "getDownloadNoWatermarkAddr");
-                        ModuleLog.line("(TikRatu | WatermarkBlocker): candidatos - original=" + WatermarkBlocker.describe(original) + " | new=" + WatermarkBlocker.describe(newDownloadAddr) + " | uiAlike=" + WatermarkBlocker.describe(uiAlikeAddr) + " | caption=" + WatermarkBlocker.describe(captionDownloadAddr) + " | noWatermark=" + WatermarkBlocker.describe(noWatermarkAddr));
-                        if (newDownloadAddr != null) {
-                            ModuleLog.line("(TikRatu | WatermarkBlocker): probando newDownloadAddr");
-                            param.setResult(newDownloadAddr);
+                    if (!RuntimeSettings.enabled(Prefs.KEY_WATERMARK_BLOCKER, true)) {
+                        return;
+                    }
+                    Object video = param.thisObject;
+                    // Alternativas sin marca de agua, en orden; se evaluan solo hasta la primera valida.
+                    for (String getter : CLEAN_ADDR_GETTERS) {
+                        Object addr = WatermarkBlocker.safeCall(video, getter);
+                        if (addr != null) {
+                            param.setResult(addr);
                             return;
                         }
-                        if (uiAlikeAddr != null) {
-                            ModuleLog.line("(TikRatu | WatermarkBlocker): probando uiAlikeAddr (newDownloadAddr era null)");
-                            param.setResult(uiAlikeAddr);
-                            return;
-                        }
-                        if (captionDownloadAddr != null) {
-                            ModuleLog.line("(TikRatu | WatermarkBlocker): probando captionDownloadAddr (new/uiAlike eran null)");
-                            param.setResult(captionDownloadAddr);
-                            return;
-                        }
-                        String shareUrl = (String) WatermarkBlocker.shareUrlByVideo.get(video);
-                        if (shareUrl != null && original != null) {
-                            String cleanUrl = WatermarkBlocker.resolveWithTimeout(shareUrl);
-                            if (cleanUrl != null) {
-                                try {
-                                    XposedHelpers.callMethod(original, "setUrlList", new Object[]{Collections.singletonList(cleanUrl)});
-                                    ModuleLog.line("(TikRatu | WatermarkBlocker): URL resuelta via tikwm.com para " + shareUrl + " -> " + cleanUrl);
-                                    return;
-                                } catch (Throwable t3) {
-                                    ModuleLog.line("(TikRatu | WatermarkBlocker): fallo aplicando URL de tikwm (" + t3.getMessage() + ")");
-                                }
-                            } else {
-                                ModuleLog.line("(TikRatu | WatermarkBlocker): tikwm.com no resolvio " + shareUrl + ", fallback a download_no_watermark_addr");
+                    }
+                    Object original = param.getResult();
+                    String shareUrl = WatermarkBlocker.shareUrlByVideo.get(video);
+                    if (shareUrl != null && original != null) {
+                        String cleanUrl = WatermarkBlocker.resolveCached(shareUrl);
+                        if (cleanUrl != null) {
+                            try {
+                                XposedHelpers.callMethod(original, "setUrlList", new Object[]{Collections.singletonList(cleanUrl)});
+                                return;
+                            } catch (Throwable t3) {
+                                ModuleLog.line("(TikRatu | WatermarkBlocker): fallo aplicando URL de tikwm (" + t3.getMessage() + ")");
                             }
                         }
-                        if (noWatermarkAddr != null) {
-                            param.setResult(noWatermarkAddr);
-                        }
+                    }
+                    Object noWatermarkAddr = WatermarkBlocker.safeCall(video, "getDownloadNoWatermarkAddr");
+                    if (noWatermarkAddr != null) {
+                        param.setResult(noWatermarkAddr);
                     }
                 }
             }});
@@ -150,8 +150,17 @@ public class WatermarkBlocker {
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public static String resolveWithTimeout(final String shareUrl) {
+    static String resolveCached(String shareUrl) {
+        String cached = RESOLVED.get(shareUrl);
+        if (cached != null) {
+            return cached.isEmpty() ? null : cached;
+        }
+        String clean = resolveWithTimeout(shareUrl);
+        RESOLVED.put(shareUrl, clean != null ? clean : "");
+        return clean;
+    }
+
+    private static String resolveWithTimeout(final String shareUrl) {
         Future<TikwmResolver.Result> future = NETWORK_EXECUTOR.submit(new Callable() { // from class: dev.ryan.tikratu.mods.media.WatermarkBlocker$$ExternalSyntheticLambda0
             @Override // java.util.concurrent.Callable
             public final Object call() {
@@ -171,20 +180,6 @@ public class WatermarkBlocker {
         } catch (Throwable t) {
             ModuleLog.line("(TikRatu | WatermarkBlocker): error esperando tikwm.com (" + t.getMessage() + ")");
             return null;
-        }
-    }
-
-    /* JADX INFO: Access modifiers changed from: private */
-    public static String describe(Object urlModel) {
-        if (urlModel == null) {
-            return "null";
-        }
-        try {
-            Object uri = XposedHelpers.callMethod(urlModel, "getUri", new Object[0]);
-            Object urlList = XposedHelpers.callMethod(urlModel, "getUrlList", new Object[0]);
-            return "uri=" + uri + " urls=" + urlList;
-        } catch (Throwable t) {
-            return "presente (no se pudo describir: " + t.getMessage() + ")";
         }
     }
 }

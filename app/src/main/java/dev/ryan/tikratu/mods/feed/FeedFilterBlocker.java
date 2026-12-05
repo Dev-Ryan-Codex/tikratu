@@ -17,13 +17,52 @@ public class FeedFilterBlocker {
     private static final String FEED_ITEM_LIST = "com.ss.android.ugc.aweme.feed.model.FeedItemList";
     private static final String SHOP_MARKER = "placeholder_product_id";
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public static boolean anyActive() {
-        return RuntimeSettings.enabled(Prefs.KEY_HIDE_LIVE, false) || RuntimeSettings.enabled(Prefs.KEY_HIDE_STORY, false) || RuntimeSettings.enabled(Prefs.KEY_HIDE_SHOP, false) || RuntimeSettings.enabled(Prefs.KEY_HIDE_IMAGE, false) || RuntimeSettings.enabled(Prefs.KEY_HIDE_PROMOTED_MUSIC, false) || RuntimeSettings.getLong(Prefs.KEY_MAX_DURATION_SEC, 0L) > 0 || RuntimeSettings.getLong(Prefs.KEY_MIN_VIEWS, 0L) > 0 || RuntimeSettings.getLong(Prefs.KEY_MIN_LIKES, 0L) > 0 || !RuntimeSettings.getString(Prefs.KEY_CAPTION_BLOCKLIST, "").trim().isEmpty() || forceRegionActive();
+    /** Ajustes del filtro precalculados; se rehacen solo cuando cambian las prefs. */
+    private static final class Config {
+        final int generation;
+        final boolean hideLive, hideStory, hideShop, hideImage, hidePromotedMusic;
+        final long maxDurationSec, minViews, minLikes;
+        final String region;
+        final String[] blockedWords;
+        final boolean active;
+
+        Config(int generation) {
+            this.generation = generation;
+            hideLive = RuntimeSettings.enabled(Prefs.KEY_HIDE_LIVE, false);
+            hideStory = RuntimeSettings.enabled(Prefs.KEY_HIDE_STORY, false);
+            hideShop = RuntimeSettings.enabled(Prefs.KEY_HIDE_SHOP, false);
+            hideImage = RuntimeSettings.enabled(Prefs.KEY_HIDE_IMAGE, false);
+            hidePromotedMusic = RuntimeSettings.enabled(Prefs.KEY_HIDE_PROMOTED_MUSIC, false);
+            maxDurationSec = RuntimeSettings.getLong(Prefs.KEY_MAX_DURATION_SEC, 0L);
+            minViews = RuntimeSettings.getLong(Prefs.KEY_MIN_VIEWS, 0L);
+            minLikes = RuntimeSettings.getLong(Prefs.KEY_MIN_LIKES, 0L);
+            String code = RuntimeSettings.getString(Prefs.KEY_REGION_CODE, "").trim();
+            region = RuntimeSettings.enabled(Prefs.KEY_FORCE_REGION, false) && !code.isEmpty() ? code : null;
+            List<String> words = new ArrayList<>();
+            for (String w : RuntimeSettings.getString(Prefs.KEY_CAPTION_BLOCKLIST, "").split(",")) {
+                String word = w.trim().toLowerCase(Locale.ROOT);
+                if (!word.isEmpty()) words.add(word);
+            }
+            blockedWords = words.toArray(new String[0]);
+            active = hideLive || hideStory || hideShop || hideImage || hidePromotedMusic
+                    || maxDurationSec > 0 || minViews > 0 || minLikes > 0 || region != null || blockedWords.length > 0;
+        }
     }
 
-    private static boolean forceRegionActive() {
-        return RuntimeSettings.enabled(Prefs.KEY_FORCE_REGION, false) && !RuntimeSettings.getString(Prefs.KEY_REGION_CODE, "").trim().isEmpty();
+    private static volatile Config config;
+
+    private static Config config() {
+        Config c = config;
+        int gen = RuntimeSettings.generation();
+        if (c == null || c.generation != gen) {
+            c = new Config(gen);
+            config = c;
+        }
+        return c;
+    }
+
+    static boolean anyActive() {
+        return config().active;
     }
 
     public void block(ClassLoader classLoader) {
@@ -43,7 +82,7 @@ public class FeedFilterBlocker {
             XposedHelpers.findAndHookMethod(FEED_ITEM_LIST, classLoader, "getItems", new Object[]{new XC_MethodHook() { // from class: dev.ryan.tikratu.mods.feed.FeedFilterBlocker.2
                 protected void afterHookedMethod(XC_MethodHook.MethodHookParam param) {
                     List<Object> filtered;
-                    if (FeedFilterBlocker.anyActive()) {
+                    if (anyActive()) {
                         FeedFilterBlocker.this.filterFeedItemList(param.thisObject);
                         Object result = param.getResult();
                         if (!(result instanceof List) || (filtered = FeedFilterBlocker.this.filterList((List) result, false)) == null) {
@@ -77,79 +116,59 @@ public class FeedFilterBlocker {
 
     /* JADX INFO: Access modifiers changed from: private */
     public List<Object> filterList(List<?> items, boolean log) {
-        List<Object> kept = new ArrayList<>(items.size());
-        int removed = 0;
-        for (Object item : items) {
-            if (item != null && shouldHide(item)) {
-                removed++;
-            } else {
+        Config c = config();
+        List<Object> kept = null;
+        int size = items.size();
+        for (int i = 0; i < size; i++) {
+            Object item = items.get(i);
+            if (item != null && shouldHide(c, item)) {
+                if (kept == null) {
+                    // Primer descarte: recien aqui se copia lo anterior.
+                    kept = new ArrayList<>(size);
+                    for (int j = 0; j < i; j++) kept.add(items.get(j));
+                }
+            } else if (kept != null) {
                 kept.add(item);
             }
         }
-        if (removed == 0) {
+        if (kept == null) {
             return null;
         }
         if (log) {
-            ModuleLog.line("(TikRatu | FeedFilterBlocker): " + removed + " de " + items.size() + " items filtrados");
+            ModuleLog.line("(TikRatu | FeedFilterBlocker): " + (size - kept.size()) + " de " + size + " items filtrados");
         }
         return kept;
     }
 
-    private boolean shouldHide(Object aweme) {
-        Object stats;
-        if (RuntimeSettings.enabled(Prefs.KEY_HIDE_LIVE, false) && isLive(aweme)) {
-            return true;
-        }
-        if (RuntimeSettings.enabled(Prefs.KEY_HIDE_STORY, false) && bool(aweme, "getIsTikTokStory")) {
-            return true;
-        }
-        if (RuntimeSettings.enabled(Prefs.KEY_HIDE_SHOP, false) && isShop(aweme)) {
-            return true;
-        }
-        if (RuntimeSettings.enabled(Prefs.KEY_HIDE_IMAGE, false) && isImage(aweme)) {
-            return true;
-        }
-        if (RuntimeSettings.enabled(Prefs.KEY_HIDE_PROMOTED_MUSIC, false) && bool(aweme, "isWithPromotionalMusic")) {
-            return true;
-        }
-        long maxDurationSec = RuntimeSettings.getLong(Prefs.KEY_MAX_DURATION_SEC, 0L);
-        if (maxDurationSec > 0 && isLongerThan(aweme, maxDurationSec)) {
-            return true;
-        }
-        long minViews = RuntimeSettings.getLong(Prefs.KEY_MIN_VIEWS, 0L);
-        long minLikes = RuntimeSettings.getLong(Prefs.KEY_MIN_LIKES, 0L);
-        if ((minViews > 0 || minLikes > 0) && (stats = call(aweme, "getStatistics")) != null) {
-            if (minViews > 0 && num(stats, "getPlayCount") < minViews) {
-                return true;
-            }
-            if (minLikes > 0 && num(stats, "getDiggCount") < minLikes) {
-                return true;
+    private boolean shouldHide(Config c, Object aweme) {
+        if (c.hideLive && isLive(aweme)) return true;
+        if (c.hideStory && bool(aweme, "getIsTikTokStory")) return true;
+        if (c.hideShop && isShop(aweme)) return true;
+        if (c.hideImage && isImage(aweme)) return true;
+        if (c.hidePromotedMusic && bool(aweme, "isWithPromotionalMusic")) return true;
+        if (c.maxDurationSec > 0 && isLongerThan(aweme, c.maxDurationSec)) return true;
+        if (c.minViews > 0 || c.minLikes > 0) {
+            Object stats = call(aweme, "getStatistics");
+            if (stats != null) {
+                if (c.minViews > 0 && num(stats, "getPlayCount") < c.minViews) return true;
+                if (c.minLikes > 0 && num(stats, "getDiggCount") < c.minLikes) return true;
             }
         }
-        if (forceRegionActive()) {
-            String want = RuntimeSettings.getString(Prefs.KEY_REGION_CODE, "").trim();
+        if (c.region != null) {
             Object region = call(aweme, "getRegion");
             if (region instanceof String) {
                 String have = ((String) region).trim();
-                if (!have.isEmpty() && !have.equalsIgnoreCase(want)) {
-                    return true;
-                }
+                if (!have.isEmpty() && !have.equalsIgnoreCase(c.region)) return true;
             }
         }
-        String blocklist = RuntimeSettings.getString(Prefs.KEY_CAPTION_BLOCKLIST, "");
-        if (!blocklist.trim().isEmpty()) {
+        if (c.blockedWords.length > 0) {
             Object desc = call(aweme, "getDesc");
             if (desc instanceof String) {
                 String lower = ((String) desc).toLowerCase(Locale.ROOT);
-                for (String w : blocklist.split(",")) {
-                    String word = w.trim().toLowerCase(Locale.ROOT);
-                    if (!word.isEmpty() && lower.contains(word)) {
-                        return true;
-                    }
+                for (String word : c.blockedWords) {
+                    if (lower.contains(word)) return true;
                 }
-                return false;
             }
-            return false;
         }
         return false;
     }

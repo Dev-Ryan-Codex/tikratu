@@ -69,7 +69,7 @@
     <string name="feature_disable_login_title">Quitar login obligatorio</string>
     <string name="feature_download_unlock_desc">Activa el botón de guardar en los videos donde el autor lo bloqueó (Aweme.isPreventDownload() → false).</string>
     <string name="feature_download_unlock_title">Forzar descarga habilitada</string>
-    <string name="feature_font_style_desc">Cambia la tipografía de TikTok; incluye un estilo iOS iPhone.</string>
+    <string name="feature_font_style_desc">Cambia la tipografía de TikTok; incluye un estilo iOS iPhone. Requiere reiniciar TikTok.</string>
     <string name="feature_font_style_title">Fuente de la app</string>
     <string name="feature_force_region_desc">Muestra solo contenido de la región elegida. Puede demorar el feed y dar el error \"No hay más resultados\".</string>
     <string name="feature_force_region_title">Forzar modo de región</string>

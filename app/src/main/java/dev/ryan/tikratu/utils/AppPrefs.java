@@ -10,6 +10,7 @@ import java.util.Properties;
 /* JADX INFO: loaded from: classes10.dex */
 public final class AppPrefs {
     private static final String FILE_NAME = "tikratu_prefs.properties";
+    private static final android.net.Uri PREFS_URI = android.net.Uri.parse("content://dev.ryan.tikratu.prefs/all");
 
     private AppPrefs() {
     }
@@ -110,6 +111,11 @@ public final class AppPrefs {
                 out.close();
                 context.getFilesDir().setExecutable(true, false);
                 f.setReadable(true, false);
+                // Avisa a los procesos de TikTok (RuntimeSettings) para que recarguen.
+                try {
+                    context.getContentResolver().notifyChange(PREFS_URI, null);
+                } catch (Throwable ignored) {
+                }
             } catch (Throwable th) {
                 try {
                     out.close();

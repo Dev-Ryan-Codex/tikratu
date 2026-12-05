@@ -10,6 +10,18 @@ Ver [DISCLAIMER.md](DISCLAIMER.md) antes de usarlo.
 
 Nace del análisis de un mod de terceros para TikTok (repack cerrado, re-firmado con certificado ajeno, con protección de código nativo tipo VM) hecho como trabajo de la materia **Protección de Software**. La idea de TikRatu es lograr una funcionalidad similar (por ahora: sacar el flag de "esto es un anuncio" del feed) de forma **abierta, auditable y sin tocar el binario de TikTok**, usando la técnica de hooking en runtime en vez de parchear+re-firmar un APK.
 
+## 0.9.2 — TikTok 48.0.4 (Google Play) y modo ligero (2026-12-04)
+
+Verificado estáticamente contra el APK de Play **48.0.4** (`versionCode 2024800040`): todas las clases y métodos que usan los hooks siguen existiendo, salvo el getter de región "core", que el ofuscador movió de `X.03am` a **`X.03vN.LIZIZ()`** (es el `invoke-static` dentro de `RegionService.getRegion()`). `RegionBlocker` ahora prueba una lista de candidatos y solo engancha uno si es `static String ()`.
+
+Optimizaciones de RAM/CPU dentro de TikTok:
+
+- **Solo el proceso principal**: los hooks ya no se cargan en `:push`, `:pushservice`, `:downloader`, `:miniapp*`, etc.
+- **Sin sondeo**: `RuntimeSettings` ya no consulta el `PrefsProvider` cada 2 s (IPC + Cursor + HashMap cada vez, y además mantenía vivo el proceso de TikRatu). Lee una vez y recarga solo cuando la app avisa con `notifyChange` (`ContentObserver`); si no se puede registrar el observer, sondea cada 30 s.
+- **Hooks calientes más baratos**: `Aweme.getVideo()` usa un `Method` cacheado y sale al instante si no hay nada que hacer; `getDownloadAddr()` ya no escribe líneas de log enormes en cada llamada y guarda en caché (LRU de 32) lo que resuelve tikwm; el filtro del feed usa una configuración precalculada que solo se rehace cuando cambian los ajustes.
+- **Hooks globales solo si hacen falta**: `View.setVisibility` (Tako AI / banners) se instala recién cuando uno de esos toggles está activo; los hooks de `Typeface.Builder` solo si "Fuente de la app" está activa (cambiar la fuente requiere reiniciar TikTok).
+- **Módulo más chico**: se quitó DexKit (no se usaba) y R8 encoge el dex de 2,8 MB a ~1,5 MB (LSPosed lo carga en memoria dentro de TikTok). Las fuentes van sin comprimir en el APK para que se mapeen desde el archivo en vez de descomprimirse en el heap.
+
 ## Cambios en vivo, sin reiniciar (2026-09-28)
 
 Antes cada hook se instalaba (o no) una sola vez al arrancar TikTok según el toggle, así que prender/apagar una opción no tenía efecto hasta reiniciar (reportado con "Dejar de reproducir en bucle": desactivarlo seguía deteniendo el video). Ahora **todos los hooks se instalan siempre** y consultan `RuntimeSettings` en cada disparo. `RuntimeSettings` cachea las prefs en memoria y las refresca en segundo plano cada 2s vía `PrefsProvider`, así que activar/desactivar cualquier función aplica en ~2s **sin reiniciar TikTok**.
