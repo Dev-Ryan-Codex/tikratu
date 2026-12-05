@@ -8,3 +8,4 @@
 # Mensajes de log legibles en el log de LSPosed.
 -keepattributes SourceFile,LineNumberTable
 -dontobfuscate
+-dontwarn io.github.libxposed.**

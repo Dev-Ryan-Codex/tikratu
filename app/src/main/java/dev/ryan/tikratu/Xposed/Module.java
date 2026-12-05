@@ -2,11 +2,9 @@ package dev.ryan.tikratu.Xposed;
 
 import android.app.Application;
 import android.content.Context;
-import de.robv.android.xposed.IXposedHookLoadPackage;
-import de.robv.android.xposed.IXposedHookZygoteInit;
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedHelpers;
-import de.robv.android.xposed.callbacks.XC_LoadPackage;
+import dev.ryan.tikratu.compat.XC_MethodHook;
+import dev.ryan.tikratu.compat.XposedHelpers;
+import dev.ryan.tikratu.compat.callbacks.XC_LoadPackage;
 import dev.ryan.tikratu.mods.ads.AdBlocker;
 import dev.ryan.tikratu.mods.ads.AdSignalsBlocker;
 import dev.ryan.tikratu.mods.feed.FeedFilterBlocker;
@@ -33,18 +31,41 @@ import dev.ryan.tikratu.utils.ModulePackage;
 import dev.ryan.tikratu.utils.log.ModuleLog;
 
 /* JADX INFO: loaded from: classes9.dex */
-public class Module implements IXposedHookLoadPackage, IXposedHookZygoteInit {
+/**
+ * Entrada del modulo con la API moderna de LSPosed (libxposed API 102). La capa
+ * dev.ryan.tikratu.compat traduce los hooks clasicos (XposedHelpers/XC_MethodHook) a esta API,
+ * asi que los blockers no cambian. El ambito (solo TikTok) va en META-INF/xposed/scope.list.
+ */
+public class Module extends io.github.libxposed.api.XposedModule {
     private static final String TARGET_PACKAGE = "com.zhiliaoapp.musically";
     public static volatile String modulePath;
+    private static volatile String processName;
 
-    public void initZygote(IXposedHookZygoteInit.StartupParam startupParam) {
-        modulePath = startupParam.modulePath;
+    @Override
+    public void onModuleLoaded(io.github.libxposed.api.XposedModuleInterface.ModuleLoadedParam param) {
+        dev.ryan.tikratu.compat.XposedBridge.attach(this);
+        processName = param.getProcessName();
+        try {
+            modulePath = getModuleApplicationInfo().sourceDir;
+        } catch (Throwable t) {
+            ModuleLog.line("(TikRatu): no se pudo leer la ruta del modulo (" + t + ")");
+        }
     }
 
-    public void handleLoadPackage(final XC_LoadPackage.LoadPackageParam lpparam) throws Throwable {
-        if (ModulePackage.NAME.equals(lpparam.packageName)) {
-            hookSelfStatusCheck(lpparam);
-        } else {
+    @Override
+    public void onPackageReady(io.github.libxposed.api.XposedModuleInterface.PackageReadyParam param) {
+        dev.ryan.tikratu.compat.XposedBridge.attach(this);
+        XC_LoadPackage.LoadPackageParam legacy = new XC_LoadPackage.LoadPackageParam();
+        legacy.packageName = param.getPackageName();
+        legacy.processName = processName != null ? processName : param.getPackageName();
+        legacy.classLoader = param.getClassLoader();
+        legacy.appInfo = param.getApplicationInfo();
+        legacy.isFirstApplication = param.isFirstPackage();
+        handleLoadPackage(legacy);
+    }
+
+    public void handleLoadPackage(final XC_LoadPackage.LoadPackageParam lpparam) {
+        {
             if (!TARGET_PACKAGE.equals(lpparam.packageName)) {
                 return;
             }
@@ -98,15 +119,4 @@ public class Module implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         new GoogleLoginFixBlocker().block(cl);
     }
 
-    private void hookSelfStatusCheck(XC_LoadPackage.LoadPackageParam lpparam) {
-        try {
-            XposedHelpers.findAndHookMethod("dev.ryan.tikratu.utils.StatusChecker", lpparam.classLoader, "isModuleActive", new Object[]{new XC_MethodHook() { // from class: dev.ryan.tikratu.Xposed.Module.2
-                protected void afterHookedMethod(XC_MethodHook.MethodHookParam param) {
-                    param.setResult(true);
-                }
-            }});
-        } catch (Throwable t) {
-            ModuleLog.line("(TikRatu): no se pudo instalar el self-check (" + t.getMessage() + ")");
-        }
-    }
 }

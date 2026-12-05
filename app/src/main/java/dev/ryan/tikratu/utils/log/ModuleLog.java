@@ -1,6 +1,6 @@
 package dev.ryan.tikratu.utils.log;
 
-import de.robv.android.xposed.XposedBridge;
+import dev.ryan.tikratu.compat.XposedBridge;
 
 /* JADX INFO: loaded from: classes3.dex */
 public final class ModuleLog {

@@ -2,8 +2,8 @@ package dev.ryan.tikratu.mods.ui;
 
 import android.view.View;
 import android.view.ViewGroup;
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedHelpers;
+import dev.ryan.tikratu.compat.XC_MethodHook;
+import dev.ryan.tikratu.compat.XposedHelpers;
 import dev.ryan.tikratu.utils.Prefs;
 import dev.ryan.tikratu.utils.log.ModuleLog;
 import java.lang.reflect.Field;

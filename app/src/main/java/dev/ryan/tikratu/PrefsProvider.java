@@ -23,6 +23,10 @@ public class PrefsProvider extends ContentProvider {
 
     @Override // android.content.ContentProvider
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
+        // La consulta de TikTok (con el modulo cargado) confirma que el modulo esta activo.
+        if ("com.zhiliaoapp.musically".equals(getCallingPackage()) && getContext() != null) {
+            dev.ryan.tikratu.utils.StatusChecker.markLoadedByTikTok(getContext());
+        }
         MatrixCursor cursor = new MatrixCursor(new String[]{"key", "value"});
         Properties props = new Properties();
         try {

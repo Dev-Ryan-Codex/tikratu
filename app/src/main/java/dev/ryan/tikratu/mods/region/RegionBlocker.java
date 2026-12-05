@@ -1,8 +1,8 @@
 package dev.ryan.tikratu.mods.region;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.XposedHelpers;
+import dev.ryan.tikratu.compat.XC_MethodHook;
+import dev.ryan.tikratu.compat.XposedBridge;
+import dev.ryan.tikratu.compat.XposedHelpers;
 import dev.ryan.tikratu.Xposed.RuntimeSettings;
 import dev.ryan.tikratu.utils.Prefs;
 import dev.ryan.tikratu.utils.log.ModuleLog;

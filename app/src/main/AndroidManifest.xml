@@ -45,19 +45,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Metadata Xposed/LSPosed -->
-        <meta-data
-            android:name="xposedmodule"
-            android:value="true" />
-        <meta-data
-            android:name="xposeddescription"
-            android:value="@string/xposed_description" />
-        <meta-data
-            android:name="xposedminversion"
-            android:value="82" />
-        <meta-data
-            android:name="xposedscope"
-            android:resource="@array/target_app" />
     </application>
 
     <!-- Permisos para el recordatorio local de streak (NO para automatizar nada

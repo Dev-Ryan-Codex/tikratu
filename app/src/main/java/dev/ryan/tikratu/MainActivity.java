@@ -107,7 +107,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         FeatureItem featureItem = this.statusItem;
-        if (StatusChecker.isModuleActive()) {
+        if (StatusChecker.isModuleActive(this)) {
             str = "Módulo activo (LSPosed lo está cargando)";
         } else {
             str = "Módulo inactivo — activalo en LSPosed Manager";
@@ -127,7 +127,7 @@ public class MainActivity extends AppCompatActivity {
     private List<FeatureItem> buildItems() {
         String str;
         List<FeatureItem> list = new ArrayList<>();
-        if (StatusChecker.isModuleActive()) {
+        if (StatusChecker.isModuleActive(this)) {
             str = "Módulo activo (LSPosed lo está cargando)";
         } else {
             str = "Módulo inactivo — activalo en LSPosed Manager";

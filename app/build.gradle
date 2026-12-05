@@ -10,8 +10,8 @@ android {
         applicationId "dev.ryan.tikratu"
         minSdkVersion 28
         targetSdk 34
-        versionCode 14
-        versionName '0.9.2'
+        versionCode 15
+        versionName '0.9.3'
     }
 
     // Llave de firma fija: sin esto cada build de CI usa una debug key nueva,
@@ -73,6 +73,6 @@ dependencies {
     androidTestImplementation libs.ext.junit
     androidTestImplementation libs.espresso.core
 
-    // API de Xposed/LSPosed (rovo89) — solo para compilar, no se empaqueta en el APK.
-    compileOnly files('libs/api-82.jar')
+    // libxposed API 102 (API moderna de LSPosed): la provee el framework en tiempo de ejecucion.
+    compileOnly 'io.github.libxposed:api:102.0.0'
 }
