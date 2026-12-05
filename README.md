@@ -24,7 +24,7 @@ Optimizaciones de RAM/CPU dentro de TikTok:
 
 ### Barra inferior translúcida (`TranslucentNavBlocker`)
 
-Toggle nuevo en Interfaz (requiere reiniciar TikTok). En 48.0.4 la barra (`X.048j`, hija de `VideoSeekBarMaskView`) no tiene fondo propio: el negro era un espaciador (`View` después de `view_pager_layout_wrapper` dentro de `viewpager_container`) que reserva su alto. Se oculta el espaciador para que el feed llegue al borde, se quita el divisor de 1 px, se le da a la barra un fondo negro al ~45 % y los videos casi a pantalla completa se alinean al borde inferior (`video_visible_area_container` → `translationY`), porque TikTok los centra y dejaba una banda negra detrás de la barra. Ids legibles + geometría: no depende de nombres ofuscados.
+Toggle nuevo en Interfaz (requiere reiniciar TikTok). En 48.0.4 la barra (`X.048j`, hija de `VideoSeekBarMaskView`) no tiene fondo propio: el negro era un espaciador (`View` después de `view_pager_layout_wrapper` dentro de `viewpager_container`) que reserva su alto. Se oculta el espaciador para que el feed llegue al borde, se quita el divisor de 1 px, se le da a la barra un fondo negro al ~45 % y los videos casi a pantalla completa se alinean al borde inferior, porque TikTok los centra y dejaba una banda negra detrás de la barra. **Sin escalar**: si el área del reproductor crece, TikTok recalcula el escalado y el video se ve estirado, así que `video_container_area` / `video_sticker_container_area` reciben un `paddingBottom` igual al alto de la barra (el reproductor queda del tamaño original, `clipToPadding=false`) y solo se desplaza `video_visible_area_container` con `translationY` hasta el borde de la celda. Ids legibles + geometría: no depende de nombres ofuscados.
 
 ### Compartir ya no se congela
 
