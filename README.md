@@ -22,6 +22,14 @@ Optimizaciones de RAM/CPU dentro de TikTok:
 - **Hooks globales solo si hacen falta**: `View.setVisibility` (Tako AI / banners) se instala recién cuando uno de esos toggles está activo; los hooks de `Typeface.Builder` solo si "Fuente de la app" está activa (cambiar la fuente requiere reiniciar TikTok).
 - **Módulo más chico**: se quitó DexKit (no se usaba) y R8 encoge el dex de 2,8 MB a ~1,5 MB (LSPosed lo carga en memoria dentro de TikTok). Las fuentes van sin comprimir en el APK para que se mapeen desde el archivo en vez de descomprimirse en el heap.
 
+### Barra inferior translúcida (`TranslucentNavBlocker`)
+
+Toggle nuevo en Interfaz (requiere reiniciar TikTok). En 48.0.4 la barra (`X.048j`, hija de `VideoSeekBarMaskView`) no tiene fondo propio: el negro era un espaciador (`View` después de `view_pager_layout_wrapper` dentro de `viewpager_container`) que reserva su alto. Se oculta el espaciador para que el feed llegue al borde, se quita el divisor de 1 px, se le da a la barra un fondo negro al ~45 % y los videos casi a pantalla completa se alinean al borde inferior (`video_visible_area_container` → `translationY`), porque TikTok los centra y dejaba una banda negra detrás de la barra. Ids legibles + geometría: no depende de nombres ofuscados.
+
+### Compartir ya no se congela
+
+`WatermarkBlocker` consultaba tikwm.com **en el hilo principal** cuando el panel de compartir pedía `getDownloadAddr()` (log: `tikwm.com no respondio en 2500ms`) → TikTok congelado 2,5 s. Ahora en el hilo principal la petición se lanza en segundo plano y se devuelve el fallback; al pulsar "Guardar video" ya está en caché. Desde hilos de fondo sí se espera (con timeout).
+
 ## Cambios en vivo, sin reiniciar (2026-09-28)
 
 Antes cada hook se instalaba (o no) una sola vez al arrancar TikTok según el toggle, así que prender/apagar una opción no tenía efecto hasta reiniciar (reportado con "Dejar de reproducir en bucle": desactivarlo seguía deteniendo el video). Ahora **todos los hooks se instalan siempre** y consultan `RuntimeSettings` en cada disparo. `RuntimeSettings` cachea las prefs en memoria y las refresca en segundo plano cada 2s vía `PrefsProvider`, así que activar/desactivar cualquier función aplica en ~2s **sin reiniciar TikTok**.
