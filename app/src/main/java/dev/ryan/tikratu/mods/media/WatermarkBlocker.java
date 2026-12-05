@@ -150,35 +150,47 @@ public class WatermarkBlocker {
         }
     }
 
-    static String resolveCached(String shareUrl) {
+    /** Peticiones a tikwm en curso, para no lanzar dos veces la misma. */
+    private static final Map<String, Future<String>> IN_FLIGHT = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * URL limpia de tikwm para un video. Nunca bloquea el hilo principal:
+     * abrir el panel de compartir llama a getDownloadAddr() en el UI thread y
+     * esperar a la red ahi congelaba TikTok hasta 2,5 s. En el hilo principal
+     * se lanza la peticion en segundo plano y se devuelve null (fallback); la
+     * siguiente llamada (p. ej. al pulsar "Guardar video") ya la encuentra en
+     * cache. Desde un hilo de fondo si se espera, con timeout.
+     */
+    static String resolveCached(final String shareUrl) {
         String cached = RESOLVED.get(shareUrl);
         if (cached != null) {
             return cached.isEmpty() ? null : cached;
         }
-        String clean = resolveWithTimeout(shareUrl);
-        RESOLVED.put(shareUrl, clean != null ? clean : "");
-        return clean;
-    }
-
-    private static String resolveWithTimeout(final String shareUrl) {
-        Future<TikwmResolver.Result> future = NETWORK_EXECUTOR.submit(new Callable() { // from class: dev.ryan.tikratu.mods.media.WatermarkBlocker$$ExternalSyntheticLambda0
-            @Override // java.util.concurrent.Callable
-            public final Object call() {
-                return TikwmResolver.resolve(shareUrl);
+        Future<String> future = IN_FLIGHT.get(shareUrl);
+        if (future == null) {
+            future = NETWORK_EXECUTOR.submit(() -> {
+                String clean = null;
+                try {
+                    TikwmResolver.Result r = TikwmResolver.resolve(shareUrl);
+                    clean = r != null ? r.bestVideoUrl() : null;
+                } catch (Throwable ignored) {
+                }
+                RESOLVED.put(shareUrl, clean != null ? clean : "");
+                IN_FLIGHT.remove(shareUrl);
+                return clean;
+            });
+            Future<String> prev = IN_FLIGHT.putIfAbsent(shareUrl, future);
+            if (prev != null) {
+                future.cancel(false);
+                future = prev;
             }
-        });
+        }
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            return null;
+        }
         try {
-            TikwmResolver.Result result = future.get(RESOLVE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-            if (result != null) {
-                return result.bestVideoUrl();
-            }
-            return null;
-        } catch (TimeoutException e) {
-            future.cancel(true);
-            ModuleLog.line("(TikRatu | WatermarkBlocker): tikwm.com no respondio en 2500ms, se corta");
-            return null;
+            return future.get(RESOLVE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
         } catch (Throwable t) {
-            ModuleLog.line("(TikRatu | WatermarkBlocker): error esperando tikwm.com (" + t.getMessage() + ")");
             return null;
         }
     }

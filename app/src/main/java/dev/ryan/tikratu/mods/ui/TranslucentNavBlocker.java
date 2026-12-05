@@ -142,9 +142,17 @@ public class TranslucentNavBlocker {
      */
     private static void alignVideos(View wrapper) {
         if (videoAreaId == 0 || videoFrameId == 0 || !(wrapper instanceof ViewGroup)) return;
-        View pager = ((ViewGroup) wrapper).getChildCount() > 0 ? ((ViewGroup) wrapper).getChildAt(0) : null;
-        if (!(pager instanceof ViewGroup)) return;
-        ViewGroup cells = (ViewGroup) pager;
+        ViewGroup w = (ViewGroup) wrapper;
+        for (int p = 0; p < w.getChildCount(); p++) {
+            // El VerticalViewPager no siempre es el primer hijo (hay un FrameLayout oculto antes).
+            View pager = w.getChildAt(p);
+            if (pager instanceof ViewGroup && pager.getVisibility() == View.VISIBLE) {
+                alignCells((ViewGroup) pager);
+            }
+        }
+    }
+
+    private static void alignCells(ViewGroup cells) {
         for (int i = 0; i < cells.getChildCount(); i++) {
             View cell = cells.getChildAt(i);
             View area = cell.findViewById(videoAreaId);
