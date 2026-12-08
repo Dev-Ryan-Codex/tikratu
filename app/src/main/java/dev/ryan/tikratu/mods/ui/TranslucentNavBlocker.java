@@ -176,11 +176,10 @@ public class TranslucentNavBlocker {
     }
 
     /**
-     * Sin tocar el tamaño del video: si el area del reproductor crece, TikTok
-     * recalcula el escalado y el video se ve estirado. Por eso el contenedor
-     * recibe un padding inferior igual al alto de la barra (el reproductor
-     * queda exactamente del tamaño original) y luego solo se desplaza hacia
-     * abajo con translationY hasta tocar el borde.
+     * Sin tocar el tamaño ni la posicion del video: si el area del reproductor
+     * crece, TikTok recalcula el escalado y el video se ve estirado. Por eso el
+     * contenedor recibe un padding inferior igual al alto de la barra y el
+     * reproductor queda exactamente como lo deja TikTok.
      */
     private static void alignCells(ViewGroup cells) {
         if (barSpace <= 0) return;
@@ -188,22 +187,13 @@ public class TranslucentNavBlocker {
             View cell = cells.getChildAt(i);
             keepSize(cell.findViewById(containerAreaId));
             keepSize(stickerContainerId != 0 ? cell.findViewById(stickerContainerId) : null);
+            // Sin desplazar el video: cada video queda en la posicion que le da TikTok
+            // (el desplazamiento se calculaba mal en algunos videos). Se deshace el de
+            // versiones anteriores por si la celda viene reciclada.
             View area = cell.findViewById(videoAreaId);
-            View frame = area != null ? area.findViewById(videoFrameId) : null;
-            if (frame == null || frame.getHeight() == 0 || area.getHeight() == 0) continue;
-            int areaH = area.getHeight();
-            // Borde inferior del video dentro de la celda (sin contar traslaciones).
-            int frameBottom = frame.getBottom();
-            for (View v = (View) frame.getParent(); v != null && v != cell; v = (View) v.getParent()) {
-                frameBottom += v.getTop();
-            }
-            // Solo videos casi a pantalla completa; los horizontales quedan como siempre.
-            float shift = frame.getHeight() * 5 >= areaH * 4 ? Math.max(cell.getHeight() - frameBottom, 0) : 0f;
-            if (area.getTranslationY() != shift) {
-                area.setTranslationY(shift);
-                View stickers = stickerAreaId != 0 ? cell.findViewById(stickerAreaId) : null;
-                if (stickers != null) stickers.setTranslationY(shift);
-            }
+            if (area != null && area.getTranslationY() != 0f) area.setTranslationY(0f);
+            View stickers = stickerAreaId != 0 ? cell.findViewById(stickerAreaId) : null;
+            if (stickers != null && stickers.getTranslationY() != 0f) stickers.setTranslationY(0f);
         }
     }
 
