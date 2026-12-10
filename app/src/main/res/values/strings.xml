@@ -273,4 +273,16 @@
     <string name="value_disabled">Desactivado</string>
     <string name="view_features">Ver funciones</string>
     <string name="xposed_description">Módulo LSPosed para la app oficial de TikTok — anuncios y tracking desactivados, descargas sin marca de agua, sin modificar ni redistribuir el APK.</string>
+    <string name="settings_log_title">Registro de parches</string>
+    <string name="settings_log_desc">Qué hooks se aplicaron en la última sesión de TikTok</string>
+    <string name="log_title">Registro de parches</string>
+    <string name="log_refresh">Actualizar</string>
+    <string name="log_copy">Copiar</string>
+    <string name="log_copied">Registro copiado</string>
+    <string name="log_share">Compartir</string>
+    <string name="log_legend">✓ hook aplicado  ·  ✗ fallo  ·  • información</string>
+    <string name="log_last_session">Última sesión de TikTok · %1$s</string>
+    <string name="log_none_yet">Aún no hay registro</string>
+    <string name="log_summary">%1$d aplicados  ·  %2$d fallos</string>
+    <string name="log_empty">Todavía no hay registro. Abre TikTok (ciérralo antes si ya estaba abierto) y vuelve aquí.</string>
 </resources>

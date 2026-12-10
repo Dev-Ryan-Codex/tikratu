@@ -37,6 +37,16 @@
             android:authorities="dev.ryan.tikratu.prefs"
             android:exported="true" />
 
+        <activity
+            android:name=".LogActivity"
+            android:exported="false" />
+
+        <!-- Registro de TikRatu: TikTok escribe aquí (solo TikTok, solo escritura). -->
+        <provider
+            android:name=".LogProvider"
+            android:authorities="dev.ryan.tikratu.log"
+            android:exported="true" />
+
         <receiver android:name=".streak.StreakReminderReceiver" android:exported="false" />
 
         <receiver android:name=".streak.BootReceiver" android:exported="true">

@@ -3,6 +3,7 @@ plugins {
 }
 
 android {
+    buildFeatures { buildConfig true }
     namespace 'dev.ryan.tikratu'
     compileSdk 34
 
@@ -10,8 +11,8 @@ android {
         applicationId "dev.ryan.tikratu"
         minSdkVersion 28
         targetSdk 34
-        versionCode 16
-        versionName '0.9.4'
+        versionCode 17
+        versionName '0.9.5'
     }
 
     // Llave de firma fija: sin esto cada build de CI usa una debug key nueva,

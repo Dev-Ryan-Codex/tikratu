@@ -93,6 +93,14 @@ public class Module extends io.github.libxposed.api.XposedModule {
 
     /* JADX INFO: Access modifiers changed from: private */
     public void installHooks(XC_LoadPackage.LoadPackageParam lpparam, Context context) {
+        ModuleLog.start(context);
+        String tiktok = "?";
+        try {
+            tiktok = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+        } catch (Throwable ignored) {
+        }
+        ModuleLog.line("(TikRatu): TikRatu " + dev.ryan.tikratu.BuildConfig.VERSION_NAME + " cargado en "
+                + context.getPackageName() + " " + tiktok);
         RuntimeSettings.init(context);
         ClassLoader cl = lpparam.classLoader;
         new AdBlocker().block(cl);

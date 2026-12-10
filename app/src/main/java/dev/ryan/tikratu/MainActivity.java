@@ -69,6 +69,7 @@ public class MainActivity extends AppCompatActivity {
         this.adapter = new FeatureAdapter(this.items, this);
         recycler.setAdapter(this.adapter);
         findViewById(R.id.action_repo).setOnClickListener((view) -> onCreateImpl0(view));
+        findViewById(R.id.action_log).setOnClickListener((view) -> startActivity(new android.content.Intent(this, LogActivity.class)));
         BottomNavigationView bottomNav = (BottomNavigationView) findViewById(R.id.bottom_nav);
         bottomNav.setOnItemSelectedListener((menuItem) -> onCreateImpl1(menuItem));
         bottomNav.setSelectedItemId(R.id.nav_home);

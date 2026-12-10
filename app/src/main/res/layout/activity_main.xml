@@ -43,6 +43,30 @@
             android:layout_height="wrap_content">
             <LinearLayout
                 android:orientation="vertical"
+                android:id="@+id/action_log"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:clickable="true"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="18dp">
+                <TextView
+                    android:textSize="17sp"
+                    android:textColor="?attr/colorOnSurface"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_log_title"/>
+                <TextView
+                    android:textSize="14sp"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/settings_log_desc"/>
+            </LinearLayout>
+            <LinearLayout
+                android:orientation="vertical"
                 android:id="@+id/action_repo"
                 android:background="?attr/selectableItemBackground"
                 android:focusable="true"
