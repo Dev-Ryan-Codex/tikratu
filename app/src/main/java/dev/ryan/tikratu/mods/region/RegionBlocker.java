@@ -13,9 +13,9 @@ public class RegionBlocker {
      * Getter de region "core" (ofuscado, cambia en cada version): es el metodo
      * estatico ()String al que llama RegionService.getRegion(). Para hallarlo en
      * una version nueva: dexdump -d de RegionService.getRegion -> invoke-static.
-     * 48.0.4 = X.03vN; 47.4.3 = X.03am; anteriores = X.03aj / X.03bD.
+     * 48.1.4 = X.08dr; 48.0.4 = X.03vN; 47.4.3 = X.03am; anteriores = X.03aj / X.03bD.
      */
-    private static final String[] CORE_CLASSES = {"X.03vN", "X.03am", "X.03aj", "X.03bD"};
+    private static final String[] CORE_CLASSES = {"X.08dr", "X.03vN", "X.03am", "X.03aj", "X.03bD"};
     private static final String CORE_METHOD = "LIZIZ";
     private static final String REGION_SERVICE = "com.ss.android.ugc.aweme.app.services.RegionService";
     private static boolean loggedCore;
