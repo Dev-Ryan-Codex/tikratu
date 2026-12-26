@@ -61,7 +61,7 @@ public class CommentTranslateBlocker {
 
     private static int idTitle, idRoot, idList, idCommentContent;
     private static volatile boolean active;
-    private static boolean diagDone, toastShown;
+    private static boolean diagDone = true, toastShown;
 
     private static final Map<String, String> CACHE = Collections.synchronizedMap(
             new LinkedHashMap<String, String>(64, 0.75f, true) {
@@ -166,9 +166,9 @@ public class CommentTranslateBlocker {
         });
     }
 
-    private static int diagFinds;
+    private static int diagFinds = 99;
 
-    private static int scanLogs, lastCount;
+    private static int scanLogs = 99, lastCount;
 
     private static void scan(View decor) {
         View title = decor.findViewById(idTitle);
@@ -208,7 +208,14 @@ public class CommentTranslateBlocker {
             diagDone = true;
             dump(root);
         }
-        View close = findClose(root);
+        int[] tl = new int[2];
+        title.getLocationOnScreen(tl);
+        titleBottom = tl[1] + title.getHeight();
+        View close = lastClose != null ? lastClose.get() : null;
+        if (close == null || !close.isShown() || close.getRootView() != decor) {
+            close = findClose(root);
+            lastClose = close != null ? new java.lang.ref.WeakReference<>(close) : null;
+        }
         if (close != null) placeButton(root, close);
         if (active) translateVisible(root);
     }
@@ -233,10 +240,11 @@ public class CommentTranslateBlocker {
     private static View findClose(ViewGroup root) {
         int[] rl = new int[2];
         root.getLocationOnScreen(rl);
+        View decor = root.getRootView();
         float dp = root.getResources().getDisplayMetrics().density;
-        int rootRight = rl[0] + root.getWidth();
+        int screenRight = decor.getWidth();
         List<View> all = new ArrayList<>();
-        collect(root, all, 0);
+        collect(decor, all, 0);
         View best = null;
         int bestScore = Integer.MIN_VALUE;
         for (View v : all) {
@@ -245,8 +253,8 @@ public class CommentTranslateBlocker {
             if (w < 20 * dp || h < 20 * dp || w > 72 * dp || h > 72 * dp) continue;
             int[] l = new int[2];
             v.getLocationOnScreen(l);
-            if (l[1] - rl[1] > 110 * dp) continue;
-            if (rootRight - (l[0] + w) > 40 * dp) continue;
+            if (l[1] < rl[1] - 20 * dp || l[1] > titleBottom) continue;
+            if (screenRight - (l[0] + w) > 40 * dp) continue;
             int score = l[0];
             CharSequence d = v.getContentDescription();
             if (d != null && d.length() > 0) score += 10000;
@@ -283,6 +291,31 @@ public class CommentTranslateBlocker {
             btn.setLayoutParams(lp);
         }
         style(btn);
+        makeRoom(root, left + fl[0], cl[1], cl[1] + close.getHeight(), gap);
+    }
+
+    /** Acorta la fila de la cabecera (p. ej. "Buscar: …") que llegaría debajo del botón. */
+    private static void makeRoom(ViewGroup root, int btnLeft, int top, int bottom, int gap) {
+        List<View> all = new ArrayList<>();
+        collect(root, all, 0);
+        View widest = null;
+        for (View v : all) {
+            if (v.getTag(TAG_BUTTON) != null || !v.isShown() || !(v instanceof ViewGroup)) continue;
+            int[] l = new int[2];
+            v.getLocationOnScreen(l);
+            int r = l[0] + v.getWidth();
+            if (l[1] + v.getHeight() <= top || l[1] >= bottom) continue;
+            if (r <= btnLeft || l[0] >= btnLeft || v.getWidth() < 300) continue;
+            if (v.getHeight() > (bottom - top) * 2) continue;
+            if (widest == null || v.getWidth() > widest.getWidth()) widest = v;
+        }
+        if (widest == null || widest.getTag(TAG_ORIG) != null) return;
+        int[] l = new int[2];
+        widest.getLocationOnScreen(l);
+        int extra = l[0] + widest.getWidth() - btnLeft + gap;
+        widest.setTag(TAG_ORIG, Boolean.TRUE);
+        widest.setPadding(widest.getPaddingLeft(), widest.getPaddingTop(),
+                widest.getPaddingRight() + extra, widest.getPaddingBottom());
     }
 
     private static FrameLayout frameAncestor(View close, ViewGroup root) {
@@ -369,8 +402,7 @@ public class CommentTranslateBlocker {
     }
 
     private static List<TextView> commentTexts(ViewGroup root) {
-        View list = idList != 0 ? root.findViewById(idList) : null;
-        ViewGroup scope = list instanceof ViewGroup ? (ViewGroup) list : root;
+        ViewGroup scope = root;
         List<View> all = new ArrayList<>();
         collect(scope, all, 0);
         List<TextView> out = new ArrayList<>();
@@ -383,7 +415,15 @@ public class CommentTranslateBlocker {
 
     private static boolean isCommentText(TextView tv) {
         CharSequence t = tv.getText();
-        if (t == null || t.toString().trim().length() < 2) return false;
+        if (t == null || t.toString().trim().length() < 1) return false;
+        if (tv instanceof android.widget.EditText) return false;
+        int[] l = new int[2];
+        tv.getLocationOnScreen(l);
+        if (l[1] < titleBottom) return false;
+        // TikTok 48.3: el cuerpo del comentario es blanco opaco y más grande (15 sp) que
+        // el usuario, la fecha, "Responder" o los contadores (semitransparentes, 13 sp).
+        float sp = tv.getTextSize() / tv.getResources().getDisplayMetrics().scaledDensity;
+        if ((tv.getCurrentTextColor() >>> 24) == 0xFF && sp >= 14.5f) return true;
         if (idCommentContent != 0 && tv.getId() == idCommentContent) return true;
         String entry = entryName(tv);
         if (entry != null && (entry.contains("comment_content") || entry.equals("content")
@@ -496,12 +536,18 @@ public class CommentTranslateBlocker {
 
     /** Título "N comentarios" (los ids de recursos están ofuscados; se busca por texto). */
     private static java.lang.ref.WeakReference<View> lastTitle;
+    private static long lastSearch;
+    private static java.lang.ref.WeakReference<View> lastClose;
+    private static int titleBottom;
 
     private static View findTitleByText(View decor) {
         View cached = lastTitle != null ? lastTitle.get() : null;
         if (cached != null && cached.isAttachedToWindow() && cached.getRootView() == decor) {
             return cached.isShown() ? cached : null;
         }
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - lastSearch < 1000) return null;
+        lastSearch = now;
         View found = searchTitle(decor);
         if (found != null) lastTitle = new java.lang.ref.WeakReference<>(found);
         return found;
