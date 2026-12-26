@@ -90,6 +90,14 @@ public class CommentTranslateBlocker {
                     if (d.getWindow() != null) attach(d.getWindow().getDecorView());
                 }
             });
+            // Cualquier otra ventana (paneles propios de TikTok añadidos con WindowManager).
+            dev.ryan.tikratu.compat.XposedBridge.hookAllMethods(
+                    Class.forName("android.view.WindowManagerGlobal"), "addView", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    if (param.args.length > 0 && param.args[0] instanceof View) attach((View) param.args[0]);
+                }
+            });
             ModuleLog.line(TAG + "hooked ventanas (Activity.onResume / Dialog.show)");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "fallo al instalar (" + t + ")");
@@ -121,8 +129,11 @@ public class CommentTranslateBlocker {
         });
     }
 
+    private static int diagFinds;
+
     private static void scan(View decor) {
         View title = decor.findViewById(idTitle);
+        if (diagFinds < 3 && (title == null || !title.isShown())) diagFind(decor);
         if (title == null || !title.isShown()) return;
         ViewGroup root = panelRoot(title);
         if (root == null) return;
@@ -407,6 +418,37 @@ public class CommentTranslateBlocker {
             return v.getResources().getResourceEntryName(v.getId());
         } catch (Throwable t) {
             return null;
+        }
+    }
+
+    /** Diagnóstico: busca el texto "N comentarios" y registra sus ancestros. */
+    private static void diagFind(View decor) {
+        List<View> all = new ArrayList<>();
+        collect(decor, all, 0);
+        for (View v : all) {
+            if (!(v instanceof TextView) || !v.isShown()) continue;
+            String t = ((TextView) v).getText().toString().toLowerCase(Locale.ROOT);
+            if (!t.matches("^[0-9][0-9.,]*\\s*(mil\\s*)?comentarios?$")) continue;
+            diagFinds++;
+            StringBuilder sb = new StringBuilder("título '" + t + "' en ventana " + decor.getClass().getName() + ": ");
+            View a = v;
+            for (int i = 0; i < 14 && a != null; i++) {
+                String c = a.getClass().getName();
+                sb.append(c.substring(c.lastIndexOf('.') + 1));
+                String e = entryName(a);
+                if (e != null) sb.append('#').append(e);
+                sb.append(" < ");
+                ViewParent p = a.getParent();
+                a = p instanceof View ? (View) p : null;
+            }
+            ModuleLog.line(TAG + sb);
+            ViewParent p = v.getParent();
+            for (int i = 0; i < 4 && p instanceof View; i++) p = ((View) p).getParent();
+            if (p instanceof ViewGroup && !diagDone) {
+                diagDone = true;
+                dump((ViewGroup) p);
+            }
+            return;
         }
     }
 
