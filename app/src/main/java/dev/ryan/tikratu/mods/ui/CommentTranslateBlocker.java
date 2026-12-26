@@ -168,14 +168,18 @@ public class CommentTranslateBlocker {
 
     private static int diagFinds;
 
-    private static int scanLogs;
+    private static int scanLogs, lastCount;
 
     private static void scan(View decor) {
         View title = decor.findViewById(idTitle);
-        if (scanLogs < 6) {
-            scanLogs++;
-            List<View> all = new ArrayList<>();
+        boolean logNow = false;
+        List<View> all = null;
+        if (scanLogs < 14) {
+            all = new ArrayList<>();
             collect(decor, all, 0);
+            if (Math.abs(all.size() - lastCount) >= 120) { lastCount = all.size(); scanLogs++; logNow = true; }
+        }
+        if (logNow) {
             Map<String, Integer> hist = new java.util.HashMap<>();
             int tvs = 0;
             StringBuilder coment = new StringBuilder();
@@ -469,7 +473,7 @@ public class CommentTranslateBlocker {
 
     private static void collect(View v, List<View> out, int depth) {
         out.add(v);
-        if (depth > 40 || !(v instanceof ViewGroup)) return;
+        if (depth > 400 || !(v instanceof ViewGroup)) return;
         ViewGroup g = (ViewGroup) v;
         for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out, depth + 1);
     }
