@@ -1,0 +1,448 @@
+package dev.ryan.tikratu.mods.ui;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.res.Resources;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import dev.ryan.tikratu.Xposed.RuntimeSettings;
+import dev.ryan.tikratu.compat.XC_MethodHook;
+import dev.ryan.tikratu.compat.XposedHelpers;
+import dev.ryan.tikratu.utils.Prefs;
+import dev.ryan.tikratu.utils.log.ModuleLog;
+
+/**
+ * Botón "traducir" junto a la X del panel de comentarios.
+ *
+ * <p>El panel (ids title_panel_*) se monta por código, así que se busca en cada ventana
+ * (actividad o diálogo) con un listener de layout con debounce. Al pulsar el botón los
+ * comentarios visibles, y los que aparecen al desplazarse, se traducen al idioma de la app;
+ * al volver a pulsarlo se restauran los textos originales.
+ *
+ * <p>Traducción: endpoint público de Google Translate (client=gtx), solo con el texto del
+ * comentario y solo cuando el usuario activa el botón.
+ */
+public class CommentTranslateBlocker {
+    private static final String TAG = "(TikRatu | CommentTranslate): ";
+    private static final int TAG_ATTACHED = 0x7e0b0001;
+    private static final int TAG_BUTTON = 0x7e0b0002;
+    private static final int TAG_ORIG = 0x7e0b0003;
+    private static final int TAG_TR = 0x7e0b0004;
+    private static final int ACTIVE_COLOR = 0xFF25F4EE;
+
+    private static int idTitle, idRoot, idList, idCommentContent;
+    private static volatile boolean active;
+    private static boolean diagDone, toastShown;
+
+    private static final Map<String, String> CACHE = Collections.synchronizedMap(
+            new LinkedHashMap<String, String>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, String> e) {
+                    return size() > 600;
+                }
+            });
+    private static final Set<String> PENDING = Collections.synchronizedSet(new HashSet<>());
+    private static final ExecutorService POOL = Executors.newFixedThreadPool(3);
+
+    public void block(ClassLoader classLoader) {
+        if (!RuntimeSettings.enabled(Prefs.KEY_COMMENT_TRANSLATE, true)) return;
+        try {
+            XposedHelpers.findAndHookMethod(Activity.class, "onResume", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    Activity a = (Activity) param.thisObject;
+                    if (a.getWindow() != null) attach(a.getWindow().getDecorView());
+                }
+            });
+            XposedHelpers.findAndHookMethod(Dialog.class, "show", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    Dialog d = (Dialog) param.thisObject;
+                    if (d.getWindow() != null) attach(d.getWindow().getDecorView());
+                }
+            });
+            ModuleLog.line(TAG + "hooked ventanas (Activity.onResume / Dialog.show)");
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "fallo al instalar (" + t + ")");
+        }
+    }
+
+    private static void attach(final View decor) {
+        if (decor == null || decor.getTag(TAG_ATTACHED) != null) return;
+        decor.setTag(TAG_ATTACHED, Boolean.TRUE);
+        if (idTitle == 0) {
+            Resources r = decor.getResources();
+            String pkg = decor.getContext().getPackageName();
+            idTitle = r.getIdentifier("title_panel_comment_title_container", "id", pkg);
+            idRoot = r.getIdentifier("title_panel_root", "id", pkg);
+            idList = r.getIdentifier("title_panel_list", "id", pkg);
+            idCommentContent = r.getIdentifier("tv_comment_content", "id", pkg);
+        }
+        if (idTitle == 0) return;
+        final Runnable scan = () -> {
+            try {
+                scan(decor);
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "error (" + t + ")");
+            }
+        };
+        decor.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            decor.removeCallbacks(scan);
+            decor.postDelayed(scan, 220);
+        });
+    }
+
+    private static void scan(View decor) {
+        View title = decor.findViewById(idTitle);
+        if (title == null || !title.isShown()) return;
+        ViewGroup root = panelRoot(title);
+        if (root == null) return;
+        if (!diagDone) {
+            diagDone = true;
+            dump(root);
+        }
+        View close = findClose(root);
+        if (close != null) placeButton(root, close);
+        if (active) translateVisible(root);
+    }
+
+    private static ViewGroup panelRoot(View title) {
+        View v = title;
+        ViewGroup best = null;
+        for (int i = 0; i < 12 && v != null; i++) {
+            ViewParent p = v.getParent();
+            if (!(p instanceof ViewGroup)) break;
+            v = (View) p;
+            if (best == null && i >= 2) best = (ViewGroup) v;
+            if (idRoot != 0 && v.getId() == idRoot) return (ViewGroup) v;
+        }
+        return best;
+    }
+
+    // ---------- botón ----------
+
+    /** La X: vista clicable pequeña arriba a la derecha del panel. */
+    private static View findClose(ViewGroup root) {
+        int[] rl = new int[2];
+        root.getLocationOnScreen(rl);
+        float dp = root.getResources().getDisplayMetrics().density;
+        int rootRight = rl[0] + root.getWidth();
+        List<View> all = new ArrayList<>();
+        collect(root, all, 0);
+        View best = null;
+        int bestScore = Integer.MIN_VALUE;
+        for (View v : all) {
+            if (v.getTag(TAG_BUTTON) != null || !v.isShown() || !v.isClickable()) continue;
+            int w = v.getWidth(), h = v.getHeight();
+            if (w < 20 * dp || h < 20 * dp || w > 72 * dp || h > 72 * dp) continue;
+            int[] l = new int[2];
+            v.getLocationOnScreen(l);
+            if (l[1] - rl[1] > 110 * dp) continue;
+            if (rootRight - (l[0] + w) > 40 * dp) continue;
+            int score = l[0];
+            CharSequence d = v.getContentDescription();
+            if (d != null && d.length() > 0) score += 10000;
+            if (score > bestScore) {
+                bestScore = score;
+                best = v;
+            }
+        }
+        return best;
+    }
+
+    private static void placeButton(ViewGroup root, View close) {
+        FrameLayout frame = frameAncestor(close, root);
+        if (frame == null) return;
+        TextView btn = (TextView) frame.getTag(TAG_BUTTON);
+        if (btn == null || btn.getParent() != frame) {
+            btn = makeButton(frame, close);
+            frame.setTag(TAG_BUTTON, btn);
+        }
+        int size = Math.max(close.getWidth(), close.getHeight());
+        float dp = frame.getResources().getDisplayMetrics().density;
+        int gap = (int) (10 * dp);
+        int[] fl = new int[2], cl = new int[2];
+        frame.getLocationOnScreen(fl);
+        close.getLocationOnScreen(cl);
+        int left = cl[0] - fl[0] - size - gap;
+        int top = cl[1] - fl[1] + (close.getHeight() - size) / 2;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) btn.getLayoutParams();
+        if (lp.width != size || lp.leftMargin != left || lp.topMargin != top) {
+            lp.width = size;
+            lp.height = size;
+            lp.leftMargin = left;
+            lp.topMargin = top;
+            btn.setLayoutParams(lp);
+        }
+        style(btn);
+    }
+
+    private static FrameLayout frameAncestor(View close, ViewGroup root) {
+        View v = close;
+        while (v != null) {
+            ViewParent p = v.getParent();
+            if (!(p instanceof View)) break;
+            v = (View) p;
+            if (v instanceof FrameLayout) return (FrameLayout) v;
+            if (v == root) break;
+        }
+        ViewParent p = root.getParent();
+        return root instanceof FrameLayout ? (FrameLayout) root
+                : p instanceof FrameLayout ? (FrameLayout) p : null;
+    }
+
+    private static TextView makeButton(FrameLayout frame, View close) {
+        TextView b = new TextView(frame.getContext());
+        b.setTag(TAG_BUTTON, Boolean.TRUE);
+        b.setText("文A");
+        b.setGravity(Gravity.CENTER);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        b.setContentDescription("Traducir comentarios");
+        Drawable bg = null;
+        Drawable cb = close.getBackground();
+        if (cb != null && cb.getConstantState() != null) bg = cb.getConstantState().newDrawable().mutate();
+        if (bg == null) {
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(0x33FFFFFF);
+            bg = g;
+        }
+        b.setBackground(bg);
+        b.setClickable(true);
+        b.setOnClickListener(v -> toggle((TextView) v));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(close.getWidth(), close.getHeight());
+        lp.gravity = Gravity.TOP | Gravity.START;
+        frame.addView(b, lp);
+        ModuleLog.line(TAG + "botón añadido junto a " + close.getClass().getName()
+                + " desc=" + close.getContentDescription());
+        return b;
+    }
+
+    private static void style(TextView b) {
+        b.setTextColor(active ? ACTIVE_COLOR : Color.WHITE);
+    }
+
+    private static void toggle(TextView btn) {
+        active = !active;
+        style(btn);
+        ViewGroup root = panelRoot(btn);
+        View decor = btn.getRootView();
+        View title = decor.findViewById(idTitle);
+        if (title != null) root = panelRoot(title);
+        if (root == null) return;
+        if (active) {
+            if (!toastShown) {
+                toastShown = true;
+                Toast.makeText(btn.getContext(), "Traduciendo comentarios al "
+                        + targetLocale(btn).getDisplayLanguage(targetLocale(btn)), Toast.LENGTH_SHORT).show();
+            }
+            translateVisible(root);
+        } else {
+            restore(root);
+        }
+    }
+
+    // ---------- traducción ----------
+
+    private static Locale targetLocale(View v) {
+        Locale l = v.getResources().getConfiguration().getLocales().get(0);
+        return l != null ? l : Locale.getDefault();
+    }
+
+    private static String targetLang(View v) {
+        Locale l = targetLocale(v);
+        String lang = l.getLanguage();
+        if ("zh".equals(lang)) return "TW".equals(l.getCountry()) || "HK".equals(l.getCountry()) ? "zh-TW" : "zh-CN";
+        if ("in".equals(lang)) return "id";
+        if ("iw".equals(lang)) return "he";
+        return lang;
+    }
+
+    private static List<TextView> commentTexts(ViewGroup root) {
+        View list = idList != 0 ? root.findViewById(idList) : null;
+        ViewGroup scope = list instanceof ViewGroup ? (ViewGroup) list : root;
+        List<View> all = new ArrayList<>();
+        collect(scope, all, 0);
+        List<TextView> out = new ArrayList<>();
+        for (View v : all) {
+            if (!(v instanceof TextView) || !v.isShown() || v.getTag(TAG_BUTTON) != null) continue;
+            if (isCommentText((TextView) v)) out.add((TextView) v);
+        }
+        return out;
+    }
+
+    private static boolean isCommentText(TextView tv) {
+        CharSequence t = tv.getText();
+        if (t == null || t.toString().trim().length() < 2) return false;
+        if (idCommentContent != 0 && tv.getId() == idCommentContent) return true;
+        String entry = entryName(tv);
+        if (entry != null && (entry.contains("comment_content") || entry.equals("content")
+                || entry.contains("comment_text") || entry.equals("tv_content"))) return true;
+        return tv.getClass().getName().toLowerCase(Locale.ROOT).contains("mention");
+    }
+
+    private static void translateVisible(ViewGroup root) {
+        final String tl = targetLang(root);
+        for (final TextView tv : commentTexts(root)) {
+            final String cur = tv.getText().toString();
+            Object done = tv.getTag(TAG_TR);
+            if (done != null && cur.equals(done)) continue;
+            tv.setTag(TAG_ORIG, tv.getText());
+            tv.setTag(TAG_TR, null);
+            final String key = tl + "|" + cur;
+            String cached = CACHE.get(key);
+            if (cached != null) {
+                apply(tv, cur, cached);
+                continue;
+            }
+            if (!PENDING.add(key)) continue;
+            POOL.execute(() -> {
+                String res = null;
+                try {
+                    res = translate(cur, tl);
+                } catch (Throwable t) {
+                    ModuleLog.line(TAG + "fallo de traducción (" + t.getClass().getSimpleName() + ")");
+                } finally {
+                    PENDING.remove(key);
+                }
+                // Mismo idioma: se guarda el original para no volver a pedirlo.
+                final String out = res != null ? res : cur;
+                CACHE.put(key, out);
+                tv.post(() -> {
+                    if (active && tv.getText().toString().equals(cur)) apply(tv, cur, out);
+                });
+            });
+        }
+    }
+
+    private static void apply(TextView tv, String original, String translated) {
+        if (translated.equals(original)) {
+            tv.setTag(TAG_TR, original);
+            return;
+        }
+        tv.setText(translated);
+        tv.setTag(TAG_TR, translated);
+    }
+
+    private static void restore(ViewGroup root) {
+        for (TextView tv : commentTexts(root)) {
+            Object tr = tv.getTag(TAG_TR), orig = tv.getTag(TAG_ORIG);
+            if (tr != null && orig instanceof CharSequence && tv.getText().toString().equals(tr)) {
+                tv.setText((CharSequence) orig);
+            }
+            tv.setTag(TAG_TR, null);
+        }
+    }
+
+    /** Devuelve la traducción, o null si el texto ya está en el idioma de destino. */
+    private static String translate(String text, String tl) throws Exception {
+        String url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="
+                + URLEncoder.encode(tl, "UTF-8") + "&dt=t&q=" + URLEncoder.encode(text, "UTF-8");
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(6000);
+        c.setReadTimeout(8000);
+        c.setRequestProperty("User-Agent", "Mozilla/5.0");
+        try (InputStream in = c.getInputStream()) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            JSONArray rootArr = new JSONArray(bo.toString("UTF-8"));
+            String src = rootArr.optString(2, "");
+            if (src.equalsIgnoreCase(tl) || (src.length() >= 2 && tl.startsWith(src))) return null;
+            JSONArray segs = rootArr.getJSONArray(0);
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < segs.length(); i++) {
+                JSONArray s = segs.optJSONArray(i);
+                if (s != null && !s.isNull(0)) sb.append(s.optString(0));
+            }
+            return sb.length() > 0 ? sb.toString() : null;
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    // ---------- utilidades ----------
+
+    private static void collect(View v, List<View> out, int depth) {
+        out.add(v);
+        if (depth > 40 || !(v instanceof ViewGroup)) return;
+        ViewGroup g = (ViewGroup) v;
+        for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out, depth + 1);
+    }
+
+    private static String entryName(View v) {
+        if (v.getId() == View.NO_ID || (v.getId() >>> 24) != 0x7f) return null;
+        try {
+            return v.getResources().getResourceEntryName(v.getId());
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** Diagnóstico: estructura del panel (una vez por proceso). */
+    private static void dump(ViewGroup root) {
+        List<String> lines = new ArrayList<>();
+        dumpRec(root, 0, lines);
+        ModuleLog.line(TAG + "panel " + root.getClass().getName() + " (" + lines.size() + " vistas)");
+        for (String l : lines) ModuleLog.line(TAG + "| " + l);
+    }
+
+    private static void dumpRec(View v, int depth, List<String> out) {
+        if (out.size() >= 220 || !v.isShown()) return;
+        int[] l = new int[2];
+        v.getLocationOnScreen(l);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < depth; i++) sb.append(' ');
+        String cls = v.getClass().getName();
+        sb.append(cls.substring(cls.lastIndexOf('.') + 1));
+        String e = entryName(v);
+        if (e != null) sb.append(" #").append(e);
+        if (v.isClickable()) sb.append(" C");
+        CharSequence d = v.getContentDescription();
+        if (d != null && d.length() > 0) sb.append(" d='").append(trim(d)).append('\'');
+        if (v instanceof TextView) sb.append(" t='").append(trim(((TextView) v).getText())).append('\'');
+        sb.append(" [").append(l[0]).append(',').append(l[1]).append(' ')
+                .append(v.getWidth()).append('x').append(v.getHeight()).append(']');
+        out.add(sb.toString());
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) dumpRec(g.getChildAt(i), depth + 1, out);
+        }
+    }
+
+    private static String trim(CharSequence c) {
+        String s = c == null ? "" : c.toString().replace('\n', ' ');
+        return s.length() > 28 ? s.substring(0, 28) + "…" : s;
+    }
+}
