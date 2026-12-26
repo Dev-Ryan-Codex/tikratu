@@ -81,6 +81,7 @@ public class CommentTranslateBlocker {
                 protected void afterHookedMethod(MethodHookParam param) {
                     Activity a = (Activity) param.thisObject;
                     if (a.getWindow() != null) attach(a.getWindow().getDecorView());
+                    startWindowPoll();
                 }
             });
             XposedHelpers.findAndHookMethod(Dialog.class, "show", new XC_MethodHook() {
@@ -102,6 +103,36 @@ public class CommentTranslateBlocker {
         } catch (Throwable t) {
             ModuleLog.line(TAG + "fallo al instalar (" + t + ")");
         }
+    }
+
+    private static boolean polling;
+
+    /** Revisa cada 1,5 s todas las ventanas del proceso (WindowManagerGlobal.mViews). */
+    private static void startWindowPoll() {
+        if (polling) return;
+        polling = true;
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        h.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Class<?> wmg = Class.forName("android.view.WindowManagerGlobal");
+                    Object inst = wmg.getMethod("getInstance").invoke(null);
+                    java.lang.reflect.Field f = wmg.getDeclaredField("mViews");
+                    f.setAccessible(true);
+                    Object views = f.get(inst);
+                    if (views instanceof List) {
+                        for (Object v : new ArrayList<>((List<?>) views)) {
+                            if (v instanceof View) attach((View) v);
+                        }
+                    }
+                } catch (Throwable t) {
+                    ModuleLog.line(TAG + "poll ventanas: " + t);
+                    return;
+                }
+                h.postDelayed(this, 1500);
+            }
+        });
     }
 
     private static void attach(final View decor) {
