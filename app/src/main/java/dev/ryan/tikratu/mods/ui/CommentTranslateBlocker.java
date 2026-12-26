@@ -172,6 +172,7 @@ public class CommentTranslateBlocker {
 
     private static void scan(View decor) {
         View title = decor.findViewById(idTitle);
+        if (title == null || !title.isShown()) title = findTitleByText(decor);
         boolean logNow = false;
         List<View> all = null;
         if (scanLogs < 14) {
@@ -212,17 +213,18 @@ public class CommentTranslateBlocker {
         if (active) translateVisible(root);
     }
 
+    /** Primer ancestro del título que ocupa casi todo el ancho y al menos el 40 % del alto. */
     private static ViewGroup panelRoot(View title) {
+        View decor = title.getRootView();
+        int dh = decor.getHeight(), dw = decor.getWidth();
         View v = title;
-        ViewGroup best = null;
-        for (int i = 0; i < 12 && v != null; i++) {
+        for (int i = 0; i < 25 && v != null; i++) {
             ViewParent p = v.getParent();
             if (!(p instanceof ViewGroup)) break;
             v = (View) p;
-            if (best == null && i >= 2) best = (ViewGroup) v;
-            if (idRoot != 0 && v.getId() == idRoot) return (ViewGroup) v;
+            if (v.getWidth() >= dw * 0.9 && v.getHeight() >= dh * 0.4) return (ViewGroup) v;
         }
-        return best;
+        return null;
     }
 
     // ---------- botón ----------
@@ -335,6 +337,7 @@ public class CommentTranslateBlocker {
         ViewGroup root = panelRoot(btn);
         View decor = btn.getRootView();
         View title = decor.findViewById(idTitle);
+        if (title == null || !title.isShown()) title = findTitleByText(decor);
         if (title != null) root = panelRoot(title);
         if (root == null) return;
         if (active) {
@@ -487,13 +490,43 @@ public class CommentTranslateBlocker {
         }
     }
 
+    static String clean(CharSequence c) {
+        return c == null ? "" : c.toString().replaceAll("[\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069\\u00A0]", " ").trim();
+    }
+
+    /** Título "N comentarios" (los ids de recursos están ofuscados; se busca por texto). */
+    private static java.lang.ref.WeakReference<View> lastTitle;
+
+    private static View findTitleByText(View decor) {
+        View cached = lastTitle != null ? lastTitle.get() : null;
+        if (cached != null && cached.isAttachedToWindow() && cached.getRootView() == decor) {
+            return cached.isShown() ? cached : null;
+        }
+        View found = searchTitle(decor);
+        if (found != null) lastTitle = new java.lang.ref.WeakReference<>(found);
+        return found;
+    }
+
+    private static View searchTitle(View decor) {
+        List<View> all = new ArrayList<>();
+        collect(decor, all, 0);
+        for (View v : all) {
+            if (!(v instanceof TextView) || !v.isShown()) continue;
+            String t = clean(((TextView) v).getText()).toLowerCase(Locale.ROOT);
+            if (t.length() > 30 || t.isEmpty() || !Character.isDigit(t.charAt(0))) continue;
+            if (t.contains("coment") || t.contains("comment")) return v;
+        }
+        return null;
+    }
+
     /** Diagnóstico: busca el texto "N comentarios" y registra sus ancestros. */
     private static void diagFind(View decor) {
         List<View> all = new ArrayList<>();
         collect(decor, all, 0);
         for (View v : all) {
             if (!(v instanceof TextView) || !v.isShown()) continue;
-            String t = ((TextView) v).getText().toString().replace('\u00A0', ' ').toLowerCase(Locale.ROOT).trim();
+            String t = clean(((TextView) v).getText()).toLowerCase(Locale.ROOT);
+            if (t.isEmpty()) continue;
             if (!t.contains("comentario") || t.length() > 30 || !Character.isDigit(t.charAt(0))) continue;
             diagFinds++;
             StringBuilder sb = new StringBuilder("título '" + t + "' en ventana " + decor.getClass().getName() + ": ");
@@ -527,7 +560,7 @@ public class CommentTranslateBlocker {
     }
 
     private static void dumpRec(View v, int depth, List<String> out) {
-        if (out.size() >= 220 || !v.isShown()) return;
+        if (out.size() >= 400 || !v.isShown()) return;
         int[] l = new int[2];
         v.getLocationOnScreen(l);
         StringBuilder sb = new StringBuilder();
@@ -539,7 +572,11 @@ public class CommentTranslateBlocker {
         if (v.isClickable()) sb.append(" C");
         CharSequence d = v.getContentDescription();
         if (d != null && d.length() > 0) sb.append(" d='").append(trim(d)).append('\'');
-        if (v instanceof TextView) sb.append(" t='").append(trim(((TextView) v).getText())).append('\'');
+        if (v instanceof TextView) {
+            TextView tv = (TextView) v;
+            sb.append(" t='").append(trim(tv.getText())).append('\'')
+              .append(String.format(" c=%08X s=%.0f", tv.getCurrentTextColor(), tv.getTextSize()));
+        }
         sb.append(" [").append(l[0]).append(',').append(l[1]).append(' ')
                 .append(v.getWidth()).append('x').append(v.getHeight()).append(']');
         out.add(sb.toString());
