@@ -106,8 +106,6 @@
     <string name="feature_hide_captcha_title">Ocultar CAPTCHA</string>
     <string name="feature_hide_captcha_desc">No muestra el dialogo de verificacion CAPTCHA. Puede hacer que el login u otras acciones fallen o se queden esperando (SecApiImpl.popCaptcha).</string>
     <string name="feature_translucent_nav_title">Barra inferior translúcida</string>
-    <string name="feature_comment_translate_title">Traducir comentarios</string>
-    <string name="feature_comment_translate_desc">Añade un botón junto a la X del panel de comentarios que los traduce al idioma de la app (usa Google Translate). Requiere reiniciar TikTok.</string>
     <string name="feature_translucent_nav_desc">La barra de Inicio, Amigos, Mensajes y Perfil se vuelve semitransparente y el video se ve por debajo. Requiere reiniciar TikTok.</string>
     <string name="feature_hide_tako_title">Ocultar Tako AI</string>
     <string name="feature_hide_tako_desc">Quita del feed el boton del asistente de IA de TikTok (TakoAssem).</string>

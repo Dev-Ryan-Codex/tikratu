@@ -56,7 +56,6 @@ public final class Prefs {
     public static final String KEY_HIDE_TAKO_AI = "pref_hide_tako_ai";
     public static final String KEY_HIDE_PENDANT = "pref_hide_pendant";
     public static final String KEY_TRANSLUCENT_NAV = "pref_translucent_nav";
-    public static final String KEY_COMMENT_TRANSLATE = "pref_comment_translate";
     public static final String KEY_HIDE_SHOP = "pref_feed_hide_shop";
     public static final String KEY_HIDE_STORY = "pref_feed_hide_story";
     public static final String KEY_LOCATION_BLOCKER = "pref_location_blocker_enabled";
