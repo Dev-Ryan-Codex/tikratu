@@ -115,6 +115,7 @@ public class CommentTranslateBlocker {
             idList = r.getIdentifier("title_panel_list", "id", pkg);
             idCommentContent = r.getIdentifier("tv_comment_content", "id", pkg);
         }
+        ModuleLog.line(TAG + "ventana " + decor.getClass().getName() + " idTitle=" + idTitle);
         if (idTitle == 0) return;
         // Throttle (no debounce): con un vídeo en reproducción hay layouts continuos y un
         // debounce no llegaría a ejecutarse nunca.
@@ -136,8 +137,33 @@ public class CommentTranslateBlocker {
 
     private static int diagFinds;
 
+    private static int scanLogs;
+
     private static void scan(View decor) {
         View title = decor.findViewById(idTitle);
+        if (scanLogs < 6) {
+            scanLogs++;
+            List<View> all = new ArrayList<>();
+            collect(decor, all, 0);
+            Map<String, Integer> hist = new java.util.HashMap<>();
+            int tvs = 0;
+            StringBuilder coment = new StringBuilder();
+            for (View v : all) {
+                String c = v.getClass().getName();
+                hist.merge(c.substring(c.lastIndexOf('.') + 1), 1, Integer::sum);
+                if (v instanceof TextView) {
+                    tvs++;
+                    String t = ((TextView) v).getText().toString();
+                    if (t.toLowerCase(Locale.ROOT).contains("coment") && coment.length() < 300)
+                        coment.append(" '").append(trim(t)).append("'#").append(entryName(v));
+                }
+            }
+            List<Map.Entry<String, Integer>> top = new ArrayList<>(hist.entrySet());
+            top.sort((a, b) -> b.getValue() - a.getValue());
+            ModuleLog.line(TAG + "scan " + decor.getClass().getSimpleName() + " vistas=" + all.size()
+                    + " textos=" + tvs + " título=" + (title != null) + " top=" + top.subList(0, Math.min(8, top.size()))
+                    + " coment:" + coment);
+        }
         if (diagFinds < 3 && (title == null || !title.isShown())) diagFind(decor);
         if (title == null || !title.isShown()) return;
         ViewGroup root = panelRoot(title);
