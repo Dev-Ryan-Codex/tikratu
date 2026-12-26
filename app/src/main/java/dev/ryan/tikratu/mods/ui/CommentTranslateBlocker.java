@@ -116,7 +116,11 @@ public class CommentTranslateBlocker {
             idCommentContent = r.getIdentifier("tv_comment_content", "id", pkg);
         }
         if (idTitle == 0) return;
+        // Throttle (no debounce): con un vídeo en reproducción hay layouts continuos y un
+        // debounce no llegaría a ejecutarse nunca.
+        final boolean[] pending = {false};
         final Runnable scan = () -> {
+            pending[0] = false;
             try {
                 scan(decor);
             } catch (Throwable t) {
@@ -124,8 +128,9 @@ public class CommentTranslateBlocker {
             }
         };
         decor.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-            decor.removeCallbacks(scan);
-            decor.postDelayed(scan, 220);
+            if (pending[0]) return;
+            pending[0] = true;
+            decor.postDelayed(scan, 300);
         });
     }
 
@@ -427,8 +432,8 @@ public class CommentTranslateBlocker {
         collect(decor, all, 0);
         for (View v : all) {
             if (!(v instanceof TextView) || !v.isShown()) continue;
-            String t = ((TextView) v).getText().toString().toLowerCase(Locale.ROOT);
-            if (!t.matches("^[0-9][0-9.,]*\\s*(mil\\s*)?comentarios?$")) continue;
+            String t = ((TextView) v).getText().toString().replace('\u00A0', ' ').toLowerCase(Locale.ROOT).trim();
+            if (!t.contains("comentario") || t.length() > 30 || !Character.isDigit(t.charAt(0))) continue;
             diagFinds++;
             StringBuilder sb = new StringBuilder("título '" + t + "' en ventana " + decor.getClass().getName() + ": ");
             View a = v;
