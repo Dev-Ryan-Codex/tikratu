@@ -423,10 +423,10 @@
     <string name="feature_tab_hide_inbox_desc"></string>
     <string name="feature_toptab_hide_live_title">Ocultar LIVE (arriba)</string>
     <string name="feature_toptab_hide_live_desc"></string>
-    <string name="feature_toptab_hide_friends_title">Ocultar Comunidad/Amigos (arriba)</string>
+    <string name="feature_toptab_hide_friends_title">Ocultar Comunidad (arriba)</string>
     <string name="feature_toptab_hide_friends_desc"></string>
     <string name="feature_toptab_hide_following_title">Ocultar Siguiendo (arriba)</string>
     <string name="feature_toptab_hide_following_desc"></string>
     <string name="feature_toptab_hide_extras_title">Ocultar pestañas extra (arriba)</string>
-    <string name="feature_toptab_hide_extras_desc">Explorar, STEM, Tienda, Cerca, Series, Actividad y Temas.</string>
+    <string name="feature_toptab_hide_extras_desc">STEM, Tienda, Cerca, Series, Actividad y Temas.</string>
 </resources>

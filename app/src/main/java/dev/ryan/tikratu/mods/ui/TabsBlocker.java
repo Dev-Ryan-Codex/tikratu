@@ -60,7 +60,7 @@ public class TabsBlocker {
     private static Set<String> topHidden() {
         Set<String> s = new HashSet<>();
         if (on(Prefs.KEY_TOPTAB_HIDE_LIVE)) s.add("Live");
-        if (on(Prefs.KEY_TOPTAB_HIDE_FRIENDS)) s.add("FRIENDS_FEED");
+        if (on(Prefs.KEY_TOPTAB_HIDE_FRIENDS)) { s.add("FRIENDS_FEED"); s.add("homepage_explore"); }
         if (on(Prefs.KEY_TOPTAB_HIDE_FOLLOWING)) s.add("Following");
         if (on(Prefs.KEY_TOPTAB_HIDE_EXTRAS)) {
             for (String t : new String[]{"homepage_explore", "Stem", "Shop", "Nearby", "Drama", "ai_drama", "Activity", "topics"}) s.add(t);
