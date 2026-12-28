@@ -57,6 +57,7 @@ public final class Prefs {
     public static final String KEY_HIDE_PENDANT = "pref_hide_pendant";
     public static final String KEY_TRANSLUCENT_NAV = "pref_translucent_nav";
     public static final String KEY_FLAGS_ENGINE = "pref_flags_engine";
+    public static final String KEY_DOWNLOAD_NAMES = "pref_download_names";
     public static final String KEY_TAB_HIDE_FRIENDS = "pref_tab_hide_friends";
     public static final String KEY_TAB_HIDE_DISCOVER = "pref_tab_hide_discover";
     public static final String KEY_TAB_HIDE_SHOP = "pref_tab_hide_shop";

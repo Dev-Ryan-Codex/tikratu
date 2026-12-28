@@ -429,4 +429,6 @@
     <string name="feature_toptab_hide_following_desc"></string>
     <string name="feature_toptab_hide_extras_title">Ocultar pestañas extra (arriba)</string>
     <string name="feature_toptab_hide_extras_desc">STEM, Tienda, Cerca, Series, Actividad y Temas.</string>
+    <string name="feature_download_names_title">Nombrar descargas como @autor_ID</string>
+    <string name="feature_download_names_desc">Los vídeos descargados se guardan como «@usuario_123456789.mp4» en vez de un nombre genérico. Los nombres rotos («null») se corrigen siempre.</string>
 </resources>
