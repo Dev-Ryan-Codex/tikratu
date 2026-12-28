@@ -32,6 +32,14 @@ public class DownloadNameBlocker {
                 XposedBridge.hookMethod(m, new XC_MethodHook() {
                     @Override
                     protected void beforeHookedMethod(MethodHookParam param) {
+                        if (RuntimeSettings.enabled(Prefs.KEY_DOWNLOAD_HQ, false)) {
+                            Object aw = find(param.thisObject, 2);
+                            String best = aw == null ? null : bestUrl(aw);
+                            if (best != null) {
+                                param.args[0] = best;
+                                if (!loggedHq) { loggedHq = true; ModuleLog.line(TAG + "descarga en máxima calidad: " + lastPick); }
+                            }
+                        }
                         Object name = param.args[1];
                         boolean broken = name == null || ((String) name).startsWith("null");
                         boolean pretty = RuntimeSettings.enabled(Prefs.KEY_DOWNLOAD_NAMES, false);
@@ -61,6 +69,50 @@ public class DownloadNameBlocker {
             ModuleLog.line(TAG + "hooked (" + n + ")");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "fallo (" + t.getMessage() + ")");
+        }
+    }
+
+    private static boolean loggedHq;
+    private static String lastPick = "";
+
+    /**
+     * Máxima calidad (Tigrik cgmP.saveAddr/pickQuality): de Video.getBitRate() la entrada con mayor
+     * getVideoHeight() y, a igual altura, mayor getBitRate(); se descartan H.266 (bytevc2).
+     */
+    static String bestUrl(Object aweme) {
+        try {
+            Object video = XposedHelpers.callMethod(aweme, "getVideo");
+            Object list = video == null ? null : XposedHelpers.callMethod(video, "getBitRate");
+            if (!(list instanceof java.util.List)) return null;
+            String url = null;
+            long bestRank = -1;
+            for (Object b : (java.util.List<?>) list) {
+                if (b == null) continue;
+                Object addr = XposedHelpers.callMethod(b, "getPlayAddr");
+                Object urls = addr == null ? null : XposedHelpers.callMethod(addr, "getUrlList");
+                if (!(urls instanceof java.util.List) || ((java.util.List<?>) urls).isEmpty()) continue;
+                String u = String.valueOf(((java.util.List<?>) urls).get(0));
+                if (u.contains("bytevc2")) continue;
+                long h = num(b, "getVideoHeight"), br = num(b, "getBitRate");
+                long rank = h * 100_000_000L + br;
+                if (rank > bestRank) {
+                    bestRank = rank;
+                    url = u;
+                    lastPick = h + "p, " + (br / 1000) + " kbps, " + XposedHelpers.callMethod(b, "getGearName");
+                }
+            }
+            return url;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static long num(Object o, String m) {
+        try {
+            Object v = XposedHelpers.callMethod(o, m);
+            return v instanceof Number ? ((Number) v).longValue() : 0;
+        } catch (Throwable t) {
+            return 0;
         }
     }
 
