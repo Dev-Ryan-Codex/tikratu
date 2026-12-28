@@ -212,6 +212,9 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_typing_suggest_title), getString(R.string.feature_hide_typing_suggest_desc), Prefs.KEY_HIDE_TYPING_SUGGEST, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_comment_handle_title), getString(R.string.feature_comment_handle_desc), Prefs.KEY_COMMENT_HANDLE, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_photo_best_title), getString(R.string.feature_photo_best_desc), Prefs.KEY_PHOTO_BEST, false));
+        list.add(textAction(R.string.feature_comment_block_words_title, Prefs.KEY_COMMENT_BLOCK_WORDS, ""));
+        list.add(textAction(R.string.feature_comment_block_users_title, Prefs.KEY_COMMENT_BLOCK_USERS, ""));
+        list.add(FeatureItem.toggle(getString(R.string.feature_live_keep_quality_title), getString(R.string.feature_live_keep_quality_desc), Prefs.KEY_LIVE_KEEP_QUALITY, false));
         list.add(FeatureItem.header(getString(R.string.section_flags)));
         list.add(FeatureItem.toggle(getString(R.string.feature_flags_engine_title), getString(R.string.feature_flags_engine_desc), Prefs.KEY_FLAGS_ENGINE, true));
         list.add(FeatureItem.toggle(getString(R.string.feature_flags_defaults_title), getString(R.string.feature_flags_defaults_desc), Prefs.KEY_FLAGS_DEFAULTS, true));
