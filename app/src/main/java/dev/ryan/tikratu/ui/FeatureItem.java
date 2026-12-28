@@ -12,6 +12,9 @@ public class FeatureItem {
     public final String title;
     public final Type type;
     public String value;
+    /** Solo para CATEGORY: icono (emoji) y color del círculo. */
+    public String icon;
+    public int accent;
 
     public interface OnClick {
         void onClick();
@@ -25,7 +28,8 @@ public class FeatureItem {
         HEADER,
         SWITCH,
         ACTION,
-        STATUS
+        STATUS,
+        CATEGORY
     }
 
     private FeatureItem(Type type, String title, String description, String prefKey, boolean defaultValue, OnToggle onToggle, String value, OnClick onClick) {
@@ -57,6 +61,13 @@ public class FeatureItem {
 
     public static FeatureItem action(String title, String description, String value, OnClick onClick) {
         return new FeatureItem(Type.ACTION, title, description, null, false, null, value, onClick);
+    }
+
+    public static FeatureItem category(String icon, int accent, String title, String subtitle, OnClick onClick) {
+        FeatureItem item = new FeatureItem(Type.CATEGORY, title, subtitle, null, false, null, null, onClick);
+        item.icon = icon;
+        item.accent = accent;
+        return item;
     }
 
     public static FeatureItem status(String statusModule, String statusVersion, OnClick onOpenTikTok) {

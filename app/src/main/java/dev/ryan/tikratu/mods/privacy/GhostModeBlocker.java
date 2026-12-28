@@ -36,7 +36,9 @@ public class GhostModeBlocker {
         hookPlayCount(cl);
         hookLiveKeep(cl);
         try {
-            Class<?> r = XposedHelpers.findClassIfExists("X.19Zp", cl);
+            // X.16xX en musically 48.3.3, X.19Zp en trill.
+            for (String rn : new String[]{"X.16xX", "X.19Zp"}) {
+            Class<?> r = XposedHelpers.findClassIfExists(rn, cl);
             if (r != null) {
                 for (Method m : r.getDeclaredMethods()) {
                     if (!m.getName().equals("LIZ") || m.getParameterCount() != 0 || m.getReturnType() != void.class) continue;
@@ -46,8 +48,9 @@ public class GhostModeBlocker {
                             if (on(Prefs.KEY_GHOST_READ_ON_REPLY)) readAllowedUntil = SystemClock.uptimeMillis() + 15000;
                         }
                     });
-                    ModuleLog.line(TAG + "hooked leído al responder");
+                    ModuleLog.line(TAG + "hooked leído al responder (" + rn + ")");
                 }
+            }
             }
         } catch (Throwable t) {
             ModuleLog.line(TAG + "fallo leído al responder (" + t.getMessage() + ")");

@@ -47,6 +47,27 @@ public class MainActivity extends AppCompatActivity {
     private FeatureItem statusItem;
     private FeatureItem timeItem;
     private int timeItemPosition;
+    private List<FeatureItem> allItems;
+    private final List<Cat> catalog = new ArrayList<>();
+    private Cat current;
+    private String query = "";
+    private android.widget.ImageView backButton;
+    private android.widget.EditText searchBox;
+
+    /** Categoría de la pantalla principal: icono, color, título, descripción y subcategorías. */
+    private static final class Cat {
+        final String icon, title, desc;
+        final int accent;
+        final List<String> subTitles = new ArrayList<>();
+        final List<List<FeatureItem>> subItems = new ArrayList<>();
+
+        Cat(String icon, int accent, String title, String desc) {
+            this.icon = icon;
+            this.accent = accent;
+            this.title = title;
+            this.desc = desc;
+        }
+    }
 
         interface OnInput {
         void onInput(String str);
@@ -63,7 +84,9 @@ public class MainActivity extends AppCompatActivity {
         this.recyclerFeatures = findViewById(R.id.recycler_features);
         this.settingsContainer = findViewById(R.id.settings_container);
         this.infoContainer = findViewById(R.id.info_container);
-        this.items = buildItems();
+        this.items = new ArrayList<>();
+        this.allItems = buildItems();
+        buildCatalog();
         RecyclerView recycler = (RecyclerView) this.recyclerFeatures;
         recycler.setLayoutManager(new LinearLayoutManager(this));
         this.adapter = new FeatureAdapter(this.items, this);
@@ -73,6 +96,172 @@ public class MainActivity extends AppCompatActivity {
         BottomNavigationView bottomNav = (BottomNavigationView) findViewById(R.id.bottom_nav);
         bottomNav.setOnItemSelectedListener((menuItem) -> onCreateImpl1(menuItem));
         bottomNav.setSelectedItemId(R.id.nav_home);
+        this.backButton = findViewById(R.id.btn_back);
+        this.backButton.setOnClickListener(v -> showHome());
+        this.searchBox = findViewById(R.id.search_box);
+        this.searchBox.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
+            public void onTextChanged(CharSequence c, int a, int b, int d) { }
+            public void afterTextChanged(android.text.Editable e) {
+                query = e.toString().trim();
+                if (query.isEmpty()) showHome(); else showSearch(query);
+            }
+        });
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (current != null || !query.isEmpty()) {
+                    searchBox.setText("");
+                    showHome();
+                } else {
+                    finish();
+                }
+            }
+        });
+        showHome();
+    }
+
+    private void refresh(FeatureItem item) {
+        if (item == null || this.adapter == null) return;
+        int i = this.items.indexOf(item);
+        if (i >= 0) this.adapter.notifyItemChanged(i);
+    }
+
+    private FeatureItem findItem(String id) {
+        for (FeatureItem it : this.allItems) {
+            if (it.type == FeatureItem.Type.HEADER || it.type == FeatureItem.Type.STATUS) continue;
+            if (id.equals(it.prefKey) || id.equals(it.title)) return it;
+        }
+        return null;
+    }
+
+    private void sub(Cat c, String title, String... ids) {
+        List<FeatureItem> list = new ArrayList<>();
+        for (String id : ids) {
+            FeatureItem it = findItem(id.startsWith("@") ? getString(getResources().getIdentifier(id.substring(1), "string", getPackageName())) : id);
+            if (it != null && !list.contains(it)) list.add(it);
+        }
+        if (!list.isEmpty()) {
+            c.subTitles.add(title);
+            c.subItems.add(list);
+        }
+    }
+
+    private void buildCatalog() {
+        Cat c;
+        c = new Cat("\uD83D\uDEE1\uFE0F", 0xFF3A2C24, "Privacidad y anuncios", "Anuncios, rastreo y modo fantasma");
+        sub(c, "Anuncios", Prefs.KEY_AD_BLOCKER, Prefs.KEY_ADS_ID_BLOCKER, Prefs.KEY_ADS_METADATA_BLOCKER, Prefs.KEY_AD_SIGNALS_BLOCKER);
+        sub(c, "Rastreo y privacidad", Prefs.KEY_LOCATION_BLOCKER, Prefs.KEY_URL_SANITIZER_BLOCKER, Prefs.KEY_PRIVACY_NO_WATCH, Prefs.KEY_PRIVACY_NO_SEARCH, Prefs.KEY_SCREEN_CAPTURE_BLOCKER);
+        sub(c, "Modo fantasma", Prefs.KEY_GHOST_READ, Prefs.KEY_GHOST_READ_ON_REPLY, Prefs.KEY_GHOST_TYPING, Prefs.KEY_GHOST_VIEWS, Prefs.KEY_GHOST_STORIES, Prefs.KEY_GHOST_LIVE, Prefs.KEY_GHOST_FOLLOWED);
+        catalog.add(c);
+        c = new Cat("\uD83D\uDCFA", 0xFF2C2A3A, "Feed", "Qué aparece en Para ti y cómo filtrarlo");
+        sub(c, "Ocultar en Para ti", Prefs.KEY_HIDE_LIVE, Prefs.KEY_HIDE_STORY, Prefs.KEY_HIDE_SHOP, Prefs.KEY_HIDE_IMAGE, Prefs.KEY_HIDE_PROMOTED_MUSIC, Prefs.KEY_HIDE_AI, Prefs.KEY_HIDE_SERIES, Prefs.KEY_HIDE_SUB_ONLY, Prefs.KEY_HIDE_VERIFIED, Prefs.KEY_HIDE_FILLER, Prefs.KEY_HIDE_SEEN);
+        sub(c, "Filtros", "@feature_max_duration_title", "@feature_min_views_title", "@feature_min_likes_title", "@feature_blocklist_title");
+        sub(c, "Región", "@feature_region_title", Prefs.KEY_FORCE_REGION, Prefs.KEY_SIM_REGION);
+        catalog.add(c);
+        c = new Cat("\u25B6\uFE0F", 0xFF243A2E, "Reproducción y calidad", "Velocidad, calidad de vídeo, gestos y audio");
+        sub(c, "Reproducción", "@feature_playback_speed_title", Prefs.KEY_REMEMBER_SPEED, Prefs.KEY_STOP_VIDEO_LOOPING, Prefs.KEY_ORIGINAL_AUDIO, Prefs.KEY_SEEKBAR_ALWAYS, Prefs.KEY_REDUCE_STUTTER);
+        sub(c, "Calidad", Prefs.KEY_QUALITY_MAX_WIFI, Prefs.KEY_QUALITY_MAX_MOBILE, Prefs.KEY_FORCE_H264, Prefs.KEY_PHOTO_BEST, Prefs.KEY_NO_FORCED_BRIGHTNESS, Prefs.KEY_LIVE_KEEP_QUALITY, Prefs.KEY_QUIC_OFF);
+        sub(c, "Gestos", "@feature_gesture_double_title", "@feature_gesture_long_title");
+        catalog.add(c);
+        c = new Cat("\u2B07\uFE0F", 0xFF24303A, "Descargas", "Sin marca de agua, máxima calidad y más");
+        sub(c, "Marca de agua", Prefs.KEY_WATERMARK_BLOCKER, Prefs.KEY_PHOTO_WATERMARK_BLOCKER, Prefs.KEY_NO_AI_WATERMARK);
+        sub(c, "Descargas", Prefs.KEY_DOWNLOAD_UNLOCK_BLOCKER, Prefs.KEY_DOWNLOAD_HQ, Prefs.KEY_DOWNLOAD_NAMES, Prefs.KEY_SAVE_AVATAR);
+        catalog.add(c);
+        c = new Cat("\uD83D\uDCAC", 0xFF3A2433, "Comentarios", "Encuestas, horas exactas y filtros");
+        sub(c, "Comentarios", Prefs.KEY_POLL_RESULTS, Prefs.KEY_COMMENT_HANDLE, Prefs.KEY_EXACT_COMMENT_TIME, Prefs.KEY_HIDE_TYPING_SUGGEST, Prefs.KEY_COMMENTS_EXPAND, Prefs.KEY_COMMENTS_DANMAKU, Prefs.KEY_COMMENTS_NEW_EMOJI, Prefs.KEY_COMMENTS_NO_SHRINK, Prefs.KEY_COMMENTS_NO_LONGPRESS_EMOJI);
+        sub(c, "Ocultar comentarios", "@feature_comment_block_words_title", "@feature_comment_block_users_title");
+        catalog.add(c);
+        c = new Cat("\u2709\uFE0F", 0xFF2E3A24, "Mensajes y notificaciones", "Chats, bandeja de entrada y rachas");
+        sub(c, "Chats", Prefs.KEY_KEEP_UNSENT, Prefs.KEY_MESSAGE_TIMES, Prefs.KEY_READ_TICKS, Prefs.KEY_IM_LIMITS, Prefs.KEY_DM_STICKER_SUGGEST_OFF);
+        sub(c, "Bandeja de entrada", Prefs.KEY_HIDE_INBOX_STORIES, Prefs.KEY_INBOX_EXPAND, Prefs.KEY_HIDE_SUGGESTED_ACCOUNTS);
+        sub(c, "Notificaciones", Prefs.KEY_DROP_FOLLOW_PUSH, Prefs.KEY_DROP_SUGGESTED_PUSH, Prefs.KEY_NO_PUSH_ASK);
+        sub(c, "Rachas", Prefs.KEY_STREAK_AUTO, "@feature_streak_hour_title", Prefs.KEY_STREAK_ENABLED, "@feature_streak_time_title");
+        catalog.add(c);
+        c = new Cat("\uD83C\uDFA8", 0xFF3A3324, "Apariencia", "Liquid Glass, pestañas, perfil y pantalla");
+        sub(c, "Liquid Glass", Prefs.KEY_GLASS_BAR, Prefs.KEY_GLASS_LIQUID, Prefs.KEY_GLASS_IOS, Prefs.KEY_GLASS_TINTED, Prefs.KEY_GLASS_UNDER, Prefs.KEY_GLASS_FILL);
+        sub(c, "Pestañas de abajo", Prefs.KEY_TAB_HIDE_FRIENDS, Prefs.KEY_TAB_HIDE_DISCOVER, Prefs.KEY_TAB_HIDE_SHOP, Prefs.KEY_TAB_HIDE_CREATE, Prefs.KEY_TAB_HIDE_INBOX);
+        sub(c, "Pestañas de arriba", Prefs.KEY_TOPTAB_HIDE_LIVE, Prefs.KEY_TOPTAB_HIDE_FRIENDS, Prefs.KEY_TOPTAB_HIDE_FOLLOWING, Prefs.KEY_TOPTAB_HIDE_EXTRAS);
+        sub(c, "Pantalla", Prefs.KEY_HIDE_SYSTEM_BARS, "@feature_font_style_title", Prefs.KEY_EXACT_COUNTS, Prefs.KEY_EXACT_POST_TIME, Prefs.KEY_EXACT_TIME_SECONDS);
+        sub(c, "Perfil", Prefs.KEY_PROFILE_HIDE_VIEWS, Prefs.KEY_PROFILE_HIDE_ADD_FRIENDS, Prefs.KEY_HIDE_MENU_BALANCE, Prefs.KEY_HIDE_MENU_MINIS);
+        sub(c, "Ocultar elementos", Prefs.KEY_HIDE_TAKO_AI, Prefs.KEY_HIDE_PENDANT, Prefs.KEY_HIDE_SEARCH_SUGGEST, Prefs.KEY_FAV_NO_LONGPRESS);
+        catalog.add(c);
+        c = new Cat("\u270B", 0xFF33243A, "Toques y cuenta", "Confirmaciones e inicio de sesión");
+        sub(c, "Confirmar toques", Prefs.KEY_CONFIRM_FOLLOW, Prefs.KEY_CONFIRM_LIKE, Prefs.KEY_CONFIRM_REPOST, Prefs.KEY_CONFIRM_SHARE);
+        sub(c, "Cuenta e inicio de sesión", Prefs.KEY_DISABLE_LOGIN, Prefs.KEY_HIDE_CAPTCHA, Prefs.KEY_GOOGLE_LOGIN_FIX);
+        catalog.add(c);
+        c = new Cat("\uD83E\uDDEA", 0xFF24353A, "Avanzado", "Experimentos internos de TikTok");
+        sub(c, "Experimentos de TikTok", Prefs.KEY_FLAGS_ENGINE, Prefs.KEY_FLAGS_DEFAULTS, Prefs.KEY_UPLOAD_ORIGINAL);
+        catalog.add(c);
+        // Lo que no esté en ninguna categoría va a "Otros" (nada se pierde).
+        List<FeatureItem> used = new ArrayList<>();
+        for (Cat k : catalog) for (List<FeatureItem> l : k.subItems) used.addAll(l);
+        List<FeatureItem> rest = new ArrayList<>();
+        for (FeatureItem it : this.allItems) {
+            if (it.type == FeatureItem.Type.HEADER || it.type == FeatureItem.Type.STATUS || used.contains(it)) continue;
+            rest.add(it);
+        }
+        if (!rest.isEmpty()) {
+            c = new Cat("\u2699\uFE0F", 0xFF2B2B2B, "Otros", "Más ajustes");
+            c.subTitles.add("Otros");
+            c.subItems.add(rest);
+            catalog.add(c);
+        }
+    }
+
+    private String subtitleFor(Cat c) {
+        int total = 0, on = 0;
+        for (List<FeatureItem> l : c.subItems) for (FeatureItem it : l) {
+            total++;
+            if (it.type == FeatureItem.Type.SWITCH && AppPrefs.getBoolean(this, it.prefKey, it.defaultValue)) on++;
+        }
+        return c.desc + "\n" + total + " opciones · " + on + " activas";
+    }
+
+    private void showHome() {
+        this.current = null;
+        this.items.clear();
+        this.items.add(this.statusItem);
+        for (final Cat c : catalog) {
+            this.items.add(FeatureItem.category(c.icon, c.accent, c.title, subtitleFor(c), () -> showCategory(c)));
+        }
+        this.adapter.notifyDataSetChanged();
+        this.screenTitle.setText(R.string.app_name);
+        this.backButton.setVisibility(View.GONE);
+        this.searchBox.setVisibility(View.VISIBLE);
+        ((RecyclerView) this.recyclerFeatures).scrollToPosition(0);
+    }
+
+    private void showCategory(Cat c) {
+        this.current = c;
+        this.items.clear();
+        for (int i = 0; i < c.subTitles.size(); i++) {
+            this.items.add(FeatureItem.header(c.subTitles.get(i)));
+            this.items.addAll(c.subItems.get(i));
+        }
+        this.adapter.notifyDataSetChanged();
+        this.screenTitle.setText(c.title);
+        this.backButton.setVisibility(View.VISIBLE);
+        this.searchBox.setVisibility(View.GONE);
+        ((RecyclerView) this.recyclerFeatures).scrollToPosition(0);
+    }
+
+    private void showSearch(String q) {
+        this.current = null;
+        String needle = q.toLowerCase(java.util.Locale.ROOT);
+        this.items.clear();
+        for (Cat c : catalog) {
+            boolean header = false;
+            for (List<FeatureItem> l : c.subItems) for (FeatureItem it : l) {
+                String hay = ((it.title == null ? "" : it.title) + " " + (it.description == null ? "" : it.description)).toLowerCase(java.util.Locale.ROOT);
+                if (!hay.contains(needle)) continue;
+                if (!header) { this.items.add(FeatureItem.header(c.title)); header = true; }
+                this.items.add(it);
+            }
+        }
+        if (this.items.isEmpty()) this.items.add(FeatureItem.header("Sin resultados"));
+        this.adapter.notifyDataSetChanged();
+        this.backButton.setVisibility(View.VISIBLE);
     }
 
         public void onCreateImpl0(View v) {
@@ -83,6 +272,10 @@ public class MainActivity extends AppCompatActivity {
         int id = item.getItemId();
         if (id == R.id.nav_home) {
             showTab(this.recyclerFeatures, R.string.app_name);
+            if (this.adapter != null && this.backButton != null) {
+                this.searchBox.setText("");
+                showHome();
+            }
             return true;
         }
         if (id == R.id.nav_settings) {
@@ -115,10 +308,12 @@ public class MainActivity extends AppCompatActivity {
         }
         featureItem.statusModule = str;
         this.statusItem.statusVersion = getTikTokVersionLabel();
-        this.adapter.notifyItemChanged(0);
+        refresh(this.statusItem);
     }
 
     private void showTab(View toShow, int titleRes) {
+        if (this.searchBox != null) this.searchBox.setVisibility(toShow == this.recyclerFeatures ? View.VISIBLE : View.GONE);
+        if (this.backButton != null && toShow != this.recyclerFeatures) this.backButton.setVisibility(View.GONE);
         this.recyclerFeatures.setVisibility(toShow == this.recyclerFeatures ? 0 : 8);
         this.settingsContainer.setVisibility(toShow == this.settingsContainer ? 0 : 8);
         this.infoContainer.setVisibility(toShow != this.infoContainer ? 8 : 0);
@@ -337,7 +532,7 @@ public class MainActivity extends AppCompatActivity {
         }
         AppPrefs.putLong(this, key, Math.max(0L, parsed));
         holder[0].value = numberLabel(Math.max(0L, parsed));
-        this.adapter.notifyItemChanged(this.items.indexOf(holder[0]));
+        refresh(holder[0]);
     }
 
     /** Selector de una opción de una lista; guarda el índice como texto en la clave. */
@@ -352,7 +547,7 @@ public class MainActivity extends AppCompatActivity {
             new AlertDialog.Builder(this).setTitle(titleRes).setSingleChoiceItems(labels, checked, (d, i) -> {
                 AppPrefs.putString(this, key, String.valueOf(i));
                 holder[0].value = labels[i];
-                this.adapter.notifyItemChanged(this.items.indexOf(holder[0]));
+                refresh(holder[0]);
                 d.dismiss();
             }).setNegativeButton(R.string.dialog_cancel, null).show();
         });
@@ -372,7 +567,7 @@ public class MainActivity extends AppCompatActivity {
         public void textActionImpl5(String key, FeatureItem[] holder, String input) {
         AppPrefs.putString(this, key, input.trim());
         holder[0].value = textLabel(input);
-        this.adapter.notifyItemChanged(this.items.indexOf(holder[0]));
+        refresh(holder[0]);
     }
 
     private void showInputDialog(int titleRes, String current, int inputType, final OnInput onInput) {
@@ -429,7 +624,7 @@ public class MainActivity extends AppCompatActivity {
             AppPrefs.putString(this, Prefs.KEY_FONT_CHOICE, choiceKeys[which]);
         }
         this.fontItem.value = currentFontLabel();
-        this.adapter.notifyItemChanged(this.items.indexOf(this.fontItem));
+        refresh(this.fontItem);
         dialog.dismiss();
     }
 
@@ -471,7 +666,7 @@ public class MainActivity extends AppCompatActivity {
         String code = which == 0 ? "" : codes[which - 1];
         AppPrefs.putString(this, Prefs.KEY_REGION_CODE, code);
         this.regionItem.value = currentRegionLabel();
-        this.adapter.notifyItemChanged(this.items.indexOf(this.regionItem));
+        refresh(this.regionItem);
         dialog.dismiss();
     }
 
@@ -505,7 +700,7 @@ public class MainActivity extends AppCompatActivity {
         public void showSpeedPickerImpl10(DialogInterface dialog, int which) {
         AppPrefs.putString(this, Prefs.KEY_PLAYBACK_SPEED, SPEED_VALUES[which]);
         this.speedItem.value = currentSpeedLabel();
-        this.adapter.notifyItemChanged(this.items.indexOf(this.speedItem));
+        refresh(this.speedItem);
         dialog.dismiss();
     }
 
@@ -518,6 +713,6 @@ public class MainActivity extends AppCompatActivity {
         public void showTimePickerImpl11(TimePicker view, int h, int m) {
         StreakReminderScheduler.setTime(this, h, m);
         this.timeItem.value = String.format("%02d:%02d", Integer.valueOf(h), Integer.valueOf(m));
-        this.adapter.notifyItemChanged(this.timeItemPosition);
+        refresh(this.timeItem);
     }
 }
