@@ -200,6 +200,13 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.toggle(getString(R.string.feature_privacy_no_watch_title), getString(R.string.feature_privacy_no_watch_desc), Prefs.KEY_PRIVACY_NO_WATCH, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_privacy_no_search_title), getString(R.string.feature_privacy_no_search_desc), Prefs.KEY_PRIVACY_NO_SEARCH, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_quic_off_title), getString(R.string.feature_quic_off_desc), Prefs.KEY_QUIC_OFF, false));
+        list.add(FeatureItem.header(getString(R.string.section_profile_inbox)));
+        list.add(FeatureItem.toggle(getString(R.string.feature_profile_hide_views_title), getString(R.string.feature_profile_hide_views_desc), Prefs.KEY_PROFILE_HIDE_VIEWS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_profile_hide_add_friends_title), getString(R.string.feature_profile_hide_add_friends_desc), Prefs.KEY_PROFILE_HIDE_ADD_FRIENDS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_hide_menu_balance_title), getString(R.string.feature_hide_menu_balance_desc), Prefs.KEY_HIDE_MENU_BALANCE, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_hide_menu_minis_title), getString(R.string.feature_hide_menu_minis_desc), Prefs.KEY_HIDE_MENU_MINIS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_hide_inbox_stories_title), getString(R.string.feature_hide_inbox_stories_desc), Prefs.KEY_HIDE_INBOX_STORIES, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_hide_suggested_accounts_title), getString(R.string.feature_hide_suggested_accounts_desc), Prefs.KEY_HIDE_SUGGESTED_ACCOUNTS, false));
         list.add(FeatureItem.header(getString(R.string.section_flags)));
         list.add(FeatureItem.toggle(getString(R.string.feature_flags_engine_title), getString(R.string.feature_flags_engine_desc), Prefs.KEY_FLAGS_ENGINE, true));
         list.add(FeatureItem.toggle(getString(R.string.feature_flags_defaults_title), getString(R.string.feature_flags_defaults_desc), Prefs.KEY_FLAGS_DEFAULTS, true));

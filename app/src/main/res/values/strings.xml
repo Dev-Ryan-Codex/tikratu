@@ -367,4 +367,17 @@
     <string name="feature_privacy_no_search_desc">Las búsquedas nuevas no se guardan.</string>
     <string name="feature_quic_off_title">Desactivar QUIC</string>
     <string name="feature_quic_off_desc">Usa HTTP normal en vez de QUIC; ayuda si los vídeos cargan lento o se cortan en tu red.</string>
+    <string name="section_profile_inbox">Perfil y bandeja de entrada</string>
+    <string name="feature_profile_hide_views_title">Ocultar botón «Visitas al perfil»</string>
+    <string name="feature_profile_hide_views_desc">Quita el ojo de visitas de la barra superior de tu perfil.</string>
+    <string name="feature_profile_hide_add_friends_title">Ocultar botón «Añadir amigos»</string>
+    <string name="feature_profile_hide_add_friends_desc">Quita el botón de buscar amigos de tu perfil.</string>
+    <string name="feature_hide_menu_balance_title">Ocultar saldo en el menú del perfil</string>
+    <string name="feature_hide_menu_balance_desc">Quita monedero, saldo y monedas del menú lateral.</string>
+    <string name="feature_hide_menu_minis_title">Ocultar TikTok Minis en el menú</string>
+    <string name="feature_hide_menu_minis_desc">Quita los Minis del menú lateral del perfil.</string>
+    <string name="feature_hide_inbox_stories_title">Ocultar historias en la bandeja</string>
+    <string name="feature_hide_inbox_stories_desc">Quita la fila de historias de la bandeja de entrada.</string>
+    <string name="feature_hide_suggested_accounts_title">Ocultar cuentas sugeridas</string>
+    <string name="feature_hide_suggested_accounts_desc">Quita las tarjetas de «Personas que quizá conozcas» de la bandeja.</string>
 </resources>
