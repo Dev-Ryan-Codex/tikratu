@@ -399,4 +399,8 @@
     <string name="feature_quality_max_mobile_desc">También con datos móviles (gasta más datos).</string>
     <string name="feature_force_h264_title">Forzar códec H.264</string>
     <string name="feature_force_h264_desc">Evita H.265 si da problemas de reproducción o calienta el teléfono.</string>
+    <string name="feature_download_hq_title">Descargar en la máxima calidad</string>
+    <string name="feature_download_hq_desc">Guarda la versión de mayor bitrate del vídeo (H.264 si existe) en lugar de la comprimida para compartir.</string>
+    <string name="feature_no_ai_watermark_title">Sin marca de IA al descargar</string>
+    <string name="feature_no_ai_watermark_desc">Evita la marca de agua que TikTok añade a vídeos generados con IA o del chat de IA al descargarlos.</string>
 </resources>

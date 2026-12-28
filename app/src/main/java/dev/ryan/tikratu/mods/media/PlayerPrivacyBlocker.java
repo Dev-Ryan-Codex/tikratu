@@ -36,6 +36,21 @@ public class PlayerPrivacyBlocker {
         constTrue(cl, "com.ss.android.ugc.aweme.video.simplayer.PlayerConfigImpl", "isForceHdrOff", Prefs.KEY_NO_FORCED_BRIGHTNESS);
         hookSeekBar(cl);
         hookQuic(cl);
+        for (String m : new String[]{"forceWatermarkWhenDownloadAIGC", "addAiChatWatermarkWhenDownload"}) {
+            try {
+                Class<?> c = XposedHelpers.findClassIfExists("com.ss.android.ugc.aweme.services.AVPublishServiceImpl", cl);
+                if (c == null) break;
+                XposedBridge.hookAllMethods(c, m, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        if (on(Prefs.KEY_NO_AI_WATERMARK)) param.setResult(false);
+                    }
+                });
+                ModuleLog.line(TAG + "hooked " + m);
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "fallo " + m + " (" + t.getMessage() + ")");
+            }
+        }
     }
 
     private static boolean on(String k) {

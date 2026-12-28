@@ -89,6 +89,13 @@ public class WatermarkBlocker {
         try {
             XposedHelpers.findAndHookMethod(VIDEO_CLASS, classLoader, "getDownloadAddr", new Object[]{new XC_MethodHook() { // from class: dev.ryan.tikratu.mods.media.WatermarkBlocker.3
                 protected void afterHookedMethod(XC_MethodHook.MethodHookParam param) {
+                    if (RuntimeSettings.enabled(Prefs.KEY_DOWNLOAD_HQ, false)) {
+                        Object best = WatermarkBlocker.bestBitrateAddr(param.thisObject);
+                        if (best != null) {
+                            param.setResult(best);
+                            return;
+                        }
+                    }
                     if (!RuntimeSettings.enabled(Prefs.KEY_WATERMARK_BLOCKER, true)) {
                         return;
                     }
@@ -123,6 +130,30 @@ public class WatermarkBlocker {
             ModuleLog.line("(TikRatu | WatermarkBlocker): hooked com.ss.android.ugc.aweme.feed.model.Video.getDownloadAddr()");
         } catch (Throwable t3) {
             ModuleLog.line("(TikRatu | WatermarkBlocker): fallo el hook (" + t3.getMessage() + ")");
+        }
+    }
+
+    /** Descarga en alta calidad (Tigrik cgmP.saveAddr): la URL de mayor bitrate, mejor H.264. */
+    static Object bestBitrateAddr(Object video) {
+        try {
+            Object list = XposedHelpers.callMethod(video, "getBitRate");
+            if (!(list instanceof java.util.List)) return null;
+            Object best = null;
+            long bestScore = -1;
+            for (Object b : (java.util.List<?>) list) {
+                if (b == null) continue;
+                Object addr = safeCall(b, "getPlayAddr");
+                if (addr == null) continue;
+                Object urls = safeCall(addr, "getUrlList");
+                if (!(urls instanceof java.util.List) || ((java.util.List<?>) urls).isEmpty()) continue;
+                Object r = safeCall(b, "getBitRate"), hevc = safeCall(b, "isBytevc1");
+                long score = (r instanceof Number ? ((Number) r).longValue() : 0) * 2
+                        + ((hevc instanceof Number && ((Number) hevc).intValue() == 1) ? 0 : 1);
+                if (score > bestScore) { bestScore = score; best = addr; }
+            }
+            return best;
+        } catch (Throwable t) {
+            return null;
         }
     }
 
