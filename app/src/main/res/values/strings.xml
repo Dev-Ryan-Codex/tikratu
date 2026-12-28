@@ -460,4 +460,8 @@
     <string name="feature_drop_suggested_push_desc">Quita las notificaciones de «vídeos que te pueden gustar».</string>
     <string name="feature_no_push_ask_title">Sin avisos para activar notificaciones</string>
     <string name="feature_no_push_ask_desc"></string>
+    <string name="feature_message_times_title">Hora en cada mensaje</string>
+    <string name="feature_message_times_desc">Muestra la hora (con segundos) bajo cada mensaje del chat. Requiere reiniciar TikTok.</string>
+    <string name="feature_read_ticks_title">Doble check de leído</string>
+    <string name="feature_read_ticks_desc">Cambia la etiqueta «Visto» por un doble check, como en otras apps de mensajería. Requiere reiniciar TikTok.</string>
 </resources>

@@ -243,6 +243,8 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_inbox_stories_title), getString(R.string.feature_hide_inbox_stories_desc), Prefs.KEY_HIDE_INBOX_STORIES, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_suggested_accounts_title), getString(R.string.feature_hide_suggested_accounts_desc), Prefs.KEY_HIDE_SUGGESTED_ACCOUNTS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_keep_unsent_title), getString(R.string.feature_keep_unsent_desc), Prefs.KEY_KEEP_UNSENT, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_message_times_title), getString(R.string.feature_message_times_desc), Prefs.KEY_MESSAGE_TIMES, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_read_ticks_title), getString(R.string.feature_read_ticks_desc), Prefs.KEY_READ_TICKS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_im_limits_title), getString(R.string.feature_im_limits_desc), Prefs.KEY_IM_LIMITS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_drop_follow_push_title), getString(R.string.feature_drop_follow_push_desc), Prefs.KEY_DROP_FOLLOW_PUSH, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_drop_suggested_push_title), getString(R.string.feature_drop_suggested_push_desc), Prefs.KEY_DROP_SUGGESTED_PUSH, false));
