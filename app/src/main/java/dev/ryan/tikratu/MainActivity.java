@@ -171,6 +171,11 @@ public class MainActivity extends AppCompatActivity {
         list.add(this.fontItem);
         this.speedItem = FeatureItem.action(getString(R.string.feature_playback_speed_title), getString(R.string.feature_playback_speed_desc), currentSpeedLabel(), () -> showSpeedPicker());
         list.add(this.speedItem);
+        list.add(FeatureItem.header(getString(R.string.section_gestures)));
+        String[] gestureDouble = {"Me gusta (TikTok)", "Nada", "Copiar enlace del vídeo", "Copiar ID del vídeo"};
+        String[] gestureLong = {"Menú de TikTok", "Nada", "Copiar enlace del vídeo", "Copiar ID del vídeo"};
+        list.add(choiceAction(R.string.feature_gesture_double_title, Prefs.KEY_GESTURE_DOUBLE, gestureDouble));
+        list.add(choiceAction(R.string.feature_gesture_long_title, Prefs.KEY_GESTURE_LONG, gestureLong));
         list.add(FeatureItem.header(getString(R.string.section_ghost)));
         list.add(FeatureItem.toggle(getString(R.string.feature_ghost_read_title), getString(R.string.feature_ghost_read_desc), Prefs.KEY_GHOST_READ, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_ghost_typing_title), getString(R.string.feature_ghost_typing_desc), Prefs.KEY_GHOST_TYPING, false));
@@ -301,6 +306,25 @@ public class MainActivity extends AppCompatActivity {
         AppPrefs.putLong(this, key, Math.max(0L, parsed));
         holder[0].value = numberLabel(Math.max(0L, parsed));
         this.adapter.notifyItemChanged(this.items.indexOf(holder[0]));
+    }
+
+    /** Selector de una opción de una lista; guarda el índice como texto en la clave. */
+    private FeatureItem choiceAction(final int titleRes, final String key, final String[] labels) {
+        final FeatureItem[] holder = new FeatureItem[1];
+        int cur = 0;
+        try { cur = Integer.parseInt(AppPrefs.getString(this, key, "0")); } catch (Throwable ignored) { }
+        if (cur < 0 || cur >= labels.length) cur = 0;
+        holder[0] = FeatureItem.action(getString(titleRes), labels[cur], () -> {
+            int checked = 0;
+            try { checked = Integer.parseInt(AppPrefs.getString(this, key, "0")); } catch (Throwable ignored) { }
+            new AlertDialog.Builder(this).setTitle(titleRes).setSingleChoiceItems(labels, checked, (d, i) -> {
+                AppPrefs.putString(this, key, String.valueOf(i));
+                holder[0].value = labels[i];
+                this.adapter.notifyItemChanged(this.items.indexOf(holder[0]));
+                d.dismiss();
+            }).setNegativeButton(R.string.dialog_cancel, null).show();
+        });
+        return holder[0];
     }
 
     private FeatureItem textAction(final int titleRes, final String key, final String defaultValue) {

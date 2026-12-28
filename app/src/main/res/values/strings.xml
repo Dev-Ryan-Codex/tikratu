@@ -407,4 +407,7 @@
     <string name="feature_remember_speed_desc">La velocidad que elijas en un vídeo se mantiene en los siguientes y al reabrir TikTok.</string>
     <string name="feature_hide_system_bars_title">Ocultar barras del sistema</string>
     <string name="feature_hide_system_bars_desc">Pantalla completa sin barra de estado ni de navegación; desliza desde el borde para verlas. Requiere reiniciar TikTok.</string>
+    <string name="section_gestures">Gestos</string>
+    <string name="feature_gesture_double_title">Doble toque en el vídeo</string>
+    <string name="feature_gesture_long_title">Mantener pulsado el vídeo</string>
 </resources>
