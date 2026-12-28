@@ -89,6 +89,10 @@ public final class RuntimeSettings {
         }
     }
 
+    public static Context context() {
+        return appContext;
+    }
+
     public static int generation() {
         return generation;
     }

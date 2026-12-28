@@ -21,6 +21,7 @@ public class FeedFilterBlocker {
     private static final class Config {
         final int generation;
         final boolean hideLive, hideStory, hideShop, hideImage, hidePromotedMusic;
+        final boolean hideAi, hidePaid, hideSubOnly, hideVerified, hideFiller;
         final long maxDurationSec, minViews, minLikes;
         final String region;
         final String[] blockedWords;
@@ -33,6 +34,11 @@ public class FeedFilterBlocker {
             hideShop = RuntimeSettings.enabled(Prefs.KEY_HIDE_SHOP, false);
             hideImage = RuntimeSettings.enabled(Prefs.KEY_HIDE_IMAGE, false);
             hidePromotedMusic = RuntimeSettings.enabled(Prefs.KEY_HIDE_PROMOTED_MUSIC, false);
+            hideAi = RuntimeSettings.enabled(Prefs.KEY_HIDE_AI, false);
+            hidePaid = RuntimeSettings.enabled(Prefs.KEY_HIDE_SERIES, false);
+            hideSubOnly = RuntimeSettings.enabled(Prefs.KEY_HIDE_SUB_ONLY, false);
+            hideVerified = RuntimeSettings.enabled(Prefs.KEY_HIDE_VERIFIED, false);
+            hideFiller = RuntimeSettings.enabled(Prefs.KEY_HIDE_FILLER, false);
             maxDurationSec = RuntimeSettings.getLong(Prefs.KEY_MAX_DURATION_SEC, 0L);
             minViews = RuntimeSettings.getLong(Prefs.KEY_MIN_VIEWS, 0L);
             minLikes = RuntimeSettings.getLong(Prefs.KEY_MIN_LIKES, 0L);
@@ -45,6 +51,7 @@ public class FeedFilterBlocker {
             }
             blockedWords = words.toArray(new String[0]);
             active = hideLive || hideStory || hideShop || hideImage || hidePromotedMusic
+                    || hideAi || hidePaid || hideSubOnly || hideVerified || hideFiller
                     || maxDurationSec > 0 || minViews > 0 || minLikes > 0 || region != null || blockedWords.length > 0;
         }
     }
@@ -146,6 +153,12 @@ public class FeedFilterBlocker {
         if (c.hideShop && isShop(aweme)) return true;
         if (c.hideImage && isImage(aweme)) return true;
         if (c.hidePromotedMusic && bool(aweme, "isWithPromotionalMusic")) return true;
+        if (c.hideAi && isAi(aweme)) return true;
+        if (c.hidePaid && (bool(aweme, "isPaidContent") || call(aweme, "getMPaidContentInfo") != null)) return true;
+        if (c.hideSubOnly && bool(aweme, "isSubOnlyVideo")) return true;
+        if (c.hideVerified && isVerified(call(aweme, "getAuthor"))) return true;
+        if (c.hideFiller && (num(aweme, "getRecommendCardType") != 0 || call(aweme, "getCardInsertInfo") != null
+                || call(aweme, "getLynxCardStruct") != null)) return true;
         if (c.maxDurationSec > 0 && isLongerThan(aweme, c.maxDurationSec)) return true;
         if (c.minViews > 0 || c.minLikes > 0) {
             Object stats = call(aweme, "getStatistics");
@@ -206,6 +219,21 @@ public class FeedFilterBlocker {
         } catch (Throwable th) {
             return null;
         }
+    }
+
+    /** Etiqueta de contenido generado por IA (AIGCInfo) o el aviso de moderación. */
+    private static boolean isAi(Object aweme) {
+        Object info = call(aweme, "getAigcInfo");
+        if (info != null && (num(info, "getAIGCLabelType") > 0 || bool(info, "getCreateByAI"))) return true;
+        Object mod = call(aweme, "getModerationAigcInfo");
+        return mod != null && num(mod, "getAigcLabelType") > 0;
+    }
+
+    private static boolean isVerified(Object user) {
+        if (user == null) return false;
+        Object cv = call(user, "getCustomVerify"), ev = call(user, "getEnterpriseVerifyReason");
+        return (cv instanceof String && !((String) cv).isEmpty()) || (ev instanceof String && !((String) ev).isEmpty())
+                || num(user, "getVerificationType") > 0;
     }
 
     private static boolean bool(Object obj, String method) {
