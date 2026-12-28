@@ -341,4 +341,15 @@
     <string name="feature_hide_verified_desc">Quita vídeos de cuentas con verificación o de empresa.</string>
     <string name="feature_hide_filler_title">Ocultar tarjetas de relleno</string>
     <string name="feature_hide_filler_desc">Quita tarjetas recomendadas, Lemon8 y similares que se intercalan en el feed.</string>
+    <string name="section_dates">Fechas</string>
+    <string name="feature_confirm_like_title">Toca dos veces para dar me gusta</string>
+    <string name="feature_confirm_like_desc">Evita dar me gusta por accidente con el botón del corazón.</string>
+    <string name="feature_hide_seen_title">Ocultar vídeos ya vistos</string>
+    <string name="feature_hide_seen_desc">Recuerda los vídeos que reprodujiste (30 días) y no los vuelve a mostrar en el feed.</string>
+    <string name="feature_exact_post_time_title">Fecha exacta de publicación</string>
+    <string name="feature_exact_post_time_desc">Muestra la fecha y la hora bajo el autor en lugar de «hace 2 d».</string>
+    <string name="feature_exact_time_seconds_title">Incluir segundos</string>
+    <string name="feature_exact_time_seconds_desc">Añade los segundos a la fecha exacta de publicación.</string>
+    <string name="feature_exact_comment_time_title">Hora exacta en comentarios</string>
+    <string name="feature_exact_comment_time_desc">Muestra la fecha y la hora de cada comentario.</string>
 </resources>

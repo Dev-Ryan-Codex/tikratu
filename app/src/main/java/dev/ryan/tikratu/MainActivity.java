@@ -178,6 +178,7 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.toggle(getString(R.string.feature_ghost_followed_title), getString(R.string.feature_ghost_followed_desc), Prefs.KEY_GHOST_FOLLOWED, false));
         list.add(FeatureItem.header(getString(R.string.section_confirm)));
         list.add(FeatureItem.toggle(getString(R.string.feature_confirm_follow_title), getString(R.string.feature_confirm_follow_desc), Prefs.KEY_CONFIRM_FOLLOW, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_confirm_like_title), getString(R.string.feature_confirm_like_desc), Prefs.KEY_CONFIRM_LIKE, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_confirm_repost_title), getString(R.string.feature_confirm_repost_desc), Prefs.KEY_CONFIRM_REPOST, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_confirm_share_title), getString(R.string.feature_confirm_share_desc), Prefs.KEY_CONFIRM_SHARE, false));
         list.add(FeatureItem.header(getString(R.string.section_foryou)));
@@ -186,6 +187,11 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_sub_only_title), getString(R.string.feature_hide_sub_only_desc), Prefs.KEY_HIDE_SUB_ONLY, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_verified_title), getString(R.string.feature_hide_verified_desc), Prefs.KEY_HIDE_VERIFIED, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_filler_title), getString(R.string.feature_hide_filler_desc), Prefs.KEY_HIDE_FILLER, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_hide_seen_title), getString(R.string.feature_hide_seen_desc), Prefs.KEY_HIDE_SEEN, false));
+        list.add(FeatureItem.header(getString(R.string.section_dates)));
+        list.add(FeatureItem.toggle(getString(R.string.feature_exact_post_time_title), getString(R.string.feature_exact_post_time_desc), Prefs.KEY_EXACT_POST_TIME, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_exact_time_seconds_title), getString(R.string.feature_exact_time_seconds_desc), Prefs.KEY_EXACT_TIME_SECONDS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_exact_comment_time_title), getString(R.string.feature_exact_comment_time_desc), Prefs.KEY_EXACT_COMMENT_TIME, false));
         list.add(FeatureItem.header(getString(R.string.section_flags)));
         list.add(FeatureItem.toggle(getString(R.string.feature_flags_engine_title), getString(R.string.feature_flags_engine_desc), Prefs.KEY_FLAGS_ENGINE, true));
         list.add(FeatureItem.toggle(getString(R.string.feature_flags_defaults_title), getString(R.string.feature_flags_defaults_desc), Prefs.KEY_FLAGS_DEFAULTS, true));

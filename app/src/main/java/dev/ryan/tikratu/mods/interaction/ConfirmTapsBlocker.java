@@ -26,10 +26,11 @@ import dev.ryan.tikratu.utils.log.ModuleLog;
 public class ConfirmTapsBlocker {
     private static final String TAG = "(TikRatu | Confirm): ";
     private static final long WINDOW_MS = 3000;
-    private static final long[] lastTap = new long[3];
+    private static final long[] lastTap = new long[4];
 
     public void block(ClassLoader cl) {
         hookFirst(cl, "X.0BI6", "onClick", 0, Prefs.KEY_CONFIRM_FOLLOW, "seguir");
+        hookFirst(cl, "com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem", "Eu", 3, Prefs.KEY_CONFIRM_LIKE, "dar me gusta");
         hookFirst(cl, "com.ss.android.ugc.aweme.upvote.detail.whitebar.UpvoteVideoAssemNew", "Wu", 1,
                 Prefs.KEY_CONFIRM_REPOST, "republicar");
         hookFirst(cl, "com.ss.android.ugc.aweme.internalshare.impl.refactor.assem.OnClickHandler", "S9", 2,

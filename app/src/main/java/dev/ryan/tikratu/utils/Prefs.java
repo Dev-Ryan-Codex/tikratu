@@ -57,6 +57,11 @@ public final class Prefs {
     public static final String KEY_HIDE_PENDANT = "pref_hide_pendant";
     public static final String KEY_TRANSLUCENT_NAV = "pref_translucent_nav";
     public static final String KEY_FLAGS_ENGINE = "pref_flags_engine";
+    public static final String KEY_CONFIRM_LIKE = "pref_confirm_like";
+    public static final String KEY_EXACT_POST_TIME = "pref_exact_post_time";
+    public static final String KEY_EXACT_TIME_SECONDS = "pref_exact_time_seconds";
+    public static final String KEY_EXACT_COMMENT_TIME = "pref_exact_comment_time";
+    public static final String KEY_HIDE_SEEN = "pref_hide_seen";
     public static final String KEY_GHOST_READ = "pref_ghost_read";
     public static final String KEY_GHOST_TYPING = "pref_ghost_typing";
     public static final String KEY_GHOST_VIEWS = "pref_ghost_views";

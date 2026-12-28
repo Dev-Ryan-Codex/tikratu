@@ -21,7 +21,7 @@ public class FeedFilterBlocker {
     private static final class Config {
         final int generation;
         final boolean hideLive, hideStory, hideShop, hideImage, hidePromotedMusic;
-        final boolean hideAi, hidePaid, hideSubOnly, hideVerified, hideFiller;
+        final boolean hideAi, hidePaid, hideSubOnly, hideVerified, hideFiller, hideSeen;
         final long maxDurationSec, minViews, minLikes;
         final String region;
         final String[] blockedWords;
@@ -39,6 +39,7 @@ public class FeedFilterBlocker {
             hideSubOnly = RuntimeSettings.enabled(Prefs.KEY_HIDE_SUB_ONLY, false);
             hideVerified = RuntimeSettings.enabled(Prefs.KEY_HIDE_VERIFIED, false);
             hideFiller = RuntimeSettings.enabled(Prefs.KEY_HIDE_FILLER, false);
+            hideSeen = RuntimeSettings.enabled(Prefs.KEY_HIDE_SEEN, false);
             maxDurationSec = RuntimeSettings.getLong(Prefs.KEY_MAX_DURATION_SEC, 0L);
             minViews = RuntimeSettings.getLong(Prefs.KEY_MIN_VIEWS, 0L);
             minLikes = RuntimeSettings.getLong(Prefs.KEY_MIN_LIKES, 0L);
@@ -51,7 +52,7 @@ public class FeedFilterBlocker {
             }
             blockedWords = words.toArray(new String[0]);
             active = hideLive || hideStory || hideShop || hideImage || hidePromotedMusic
-                    || hideAi || hidePaid || hideSubOnly || hideVerified || hideFiller
+                    || hideAi || hidePaid || hideSubOnly || hideVerified || hideFiller || hideSeen
                     || maxDurationSec > 0 || minViews > 0 || minLikes > 0 || region != null || blockedWords.length > 0;
         }
     }
@@ -153,6 +154,7 @@ public class FeedFilterBlocker {
         if (c.hideShop && isShop(aweme)) return true;
         if (c.hideImage && isImage(aweme)) return true;
         if (c.hidePromotedMusic && bool(aweme, "isWithPromotionalMusic")) return true;
+        if (c.hideSeen && SeenVideos.seen((String) call(aweme, "getAid"))) return true;
         if (c.hideAi && isAi(aweme)) return true;
         if (c.hidePaid && (bool(aweme, "isPaidContent") || call(aweme, "getMPaidContentInfo") != null)) return true;
         if (c.hideSubOnly && bool(aweme, "isSubOnlyVideo")) return true;
