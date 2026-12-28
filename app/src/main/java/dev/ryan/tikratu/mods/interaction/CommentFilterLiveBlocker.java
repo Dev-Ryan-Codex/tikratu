@@ -46,12 +46,15 @@ public class CommentFilterLiveBlocker {
     private void hookComments(ClassLoader cl) {
         try {
             final Class<?> page = XposedHelpers.findClassIfExists("com.ss.android.ugc.aweme.comment.model.CommentItemList", cl);
-            Class<?> host = XposedHelpers.findClassIfExists("X.0vJy", cl);
-            if (page == null || host == null) {
-                ModuleLog.line(TAG + "CommentItemList / X.0vJy no encontrados");
+            if (page == null) {
+                ModuleLog.line(TAG + "CommentItemList no encontrada");
                 return;
             }
             int n = 0;
+            // X.0vNg en musically 48.3.3, X.0vJy en trill: se prueban ambos.
+            for (String hn : new String[]{"X.0vNg", "X.0vJy"}) {
+            Class<?> host = XposedHelpers.findClassIfExists(hn, cl);
+            if (host == null) continue;
             for (Method m : host.getDeclaredMethods()) {
                 Class<?>[] p = m.getParameterTypes();
                 if (p.length < 2 || p[0] != page) continue;
@@ -64,6 +67,7 @@ public class CommentFilterLiveBlocker {
                     }
                 });
                 n++;
+            }
             }
             ModuleLog.line(TAG + "hooked páginas de comentarios (" + n + ")");
         } catch (Throwable t) {
