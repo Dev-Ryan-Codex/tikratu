@@ -242,6 +242,11 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_menu_minis_title), getString(R.string.feature_hide_menu_minis_desc), Prefs.KEY_HIDE_MENU_MINIS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_inbox_stories_title), getString(R.string.feature_hide_inbox_stories_desc), Prefs.KEY_HIDE_INBOX_STORIES, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_suggested_accounts_title), getString(R.string.feature_hide_suggested_accounts_desc), Prefs.KEY_HIDE_SUGGESTED_ACCOUNTS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_keep_unsent_title), getString(R.string.feature_keep_unsent_desc), Prefs.KEY_KEEP_UNSENT, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_im_limits_title), getString(R.string.feature_im_limits_desc), Prefs.KEY_IM_LIMITS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_drop_follow_push_title), getString(R.string.feature_drop_follow_push_desc), Prefs.KEY_DROP_FOLLOW_PUSH, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_drop_suggested_push_title), getString(R.string.feature_drop_suggested_push_desc), Prefs.KEY_DROP_SUGGESTED_PUSH, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_no_push_ask_title), getString(R.string.feature_no_push_ask_desc), Prefs.KEY_NO_PUSH_ASK, false));
         list.add(FeatureItem.header(getString(R.string.section_comments_photos)));
         list.add(FeatureItem.toggle(getString(R.string.feature_poll_results_title), getString(R.string.feature_poll_results_desc), Prefs.KEY_POLL_RESULTS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_typing_suggest_title), getString(R.string.feature_hide_typing_suggest_desc), Prefs.KEY_HIDE_TYPING_SUGGEST, false));

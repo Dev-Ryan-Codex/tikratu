@@ -450,4 +450,14 @@
     <string name="feature_glass_under_desc">La barra deja ver lo que se desplaza debajo (cuadrícula del perfil, listas). Sobre el feed se queda igual.</string>
     <string name="feature_glass_fill_title">Extender el vídeo bajo la barra</string>
     <string name="feature_glass_fill_desc">El vídeo del feed llega hasta abajo sin franjas; recorta un poco los lados.</string>
+    <string name="feature_keep_unsent_title">Conservar mensajes borrados</string>
+    <string name="feature_keep_unsent_desc">Si alguien anula el envío de un mensaje, sigues viéndolo en el chat.</string>
+    <string name="feature_im_limits_title">Quitar límites de mensajes fijados</string>
+    <string name="feature_im_limits_desc">Permite fijar mensajes en cualquier chat.</string>
+    <string name="feature_drop_follow_push_title">Sin notificaciones de nuevos seguidores</string>
+    <string name="feature_drop_follow_push_desc"></string>
+    <string name="feature_drop_suggested_push_title">Sin notificaciones de vídeos recomendados</string>
+    <string name="feature_drop_suggested_push_desc">Quita las notificaciones de «vídeos que te pueden gustar».</string>
+    <string name="feature_no_push_ask_title">Sin avisos para activar notificaciones</string>
+    <string name="feature_no_push_ask_desc"></string>
 </resources>
