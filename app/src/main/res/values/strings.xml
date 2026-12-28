@@ -352,4 +352,19 @@
     <string name="feature_exact_time_seconds_desc">Añade los segundos a la fecha exacta de publicación.</string>
     <string name="feature_exact_comment_time_title">Hora exacta en comentarios</string>
     <string name="feature_exact_comment_time_desc">Muestra la fecha y la hora de cada comentario.</string>
+    <string name="section_extras">Vídeo, interfaz y privacidad</string>
+    <string name="feature_original_audio_title">Audio original sin doblaje IA</string>
+    <string name="feature_original_audio_desc">Reproduce el audio original en lugar del doblaje automático por IA.</string>
+    <string name="feature_seekbar_always_title">Barra de progreso en todos los vídeos</string>
+    <string name="feature_seekbar_always_desc">Muestra la barra para avanzar también en vídeos cortos.</string>
+    <string name="feature_exact_counts_title">Números sin redondear</string>
+    <string name="feature_exact_counts_desc">Muestra «1.234.567» en lugar de «1,2 M» en me gusta, vistas y seguidores.</string>
+    <string name="feature_no_forced_brightness_title">Sin brillo forzado (HDR)</string>
+    <string name="feature_no_forced_brightness_desc">Evita que los vídeos HDR suban el brillo de la pantalla.</string>
+    <string name="feature_privacy_no_watch_title">Sin historial de visualización</string>
+    <string name="feature_privacy_no_watch_desc">No se envían los reportes de vídeos vistos al historial.</string>
+    <string name="feature_privacy_no_search_title">Sin historial de búsqueda</string>
+    <string name="feature_privacy_no_search_desc">Las búsquedas nuevas no se guardan.</string>
+    <string name="feature_quic_off_title">Desactivar QUIC</string>
+    <string name="feature_quic_off_desc">Usa HTTP normal en vez de QUIC; ayuda si los vídeos cargan lento o se cortan en tu red.</string>
 </resources>

@@ -57,6 +57,13 @@ public final class Prefs {
     public static final String KEY_HIDE_PENDANT = "pref_hide_pendant";
     public static final String KEY_TRANSLUCENT_NAV = "pref_translucent_nav";
     public static final String KEY_FLAGS_ENGINE = "pref_flags_engine";
+    public static final String KEY_ORIGINAL_AUDIO = "pref_original_audio";
+    public static final String KEY_SEEKBAR_ALWAYS = "pref_seekbar_always";
+    public static final String KEY_EXACT_COUNTS = "pref_exact_counts";
+    public static final String KEY_NO_FORCED_BRIGHTNESS = "pref_no_forced_brightness";
+    public static final String KEY_PRIVACY_NO_WATCH = "pref_privacy_no_watch";
+    public static final String KEY_PRIVACY_NO_SEARCH = "pref_privacy_no_search";
+    public static final String KEY_QUIC_OFF = "pref_quic_off";
     public static final String KEY_CONFIRM_LIKE = "pref_confirm_like";
     public static final String KEY_EXACT_POST_TIME = "pref_exact_post_time";
     public static final String KEY_EXACT_TIME_SECONDS = "pref_exact_time_seconds";

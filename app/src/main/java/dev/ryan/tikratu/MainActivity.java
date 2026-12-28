@@ -192,6 +192,14 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.toggle(getString(R.string.feature_exact_post_time_title), getString(R.string.feature_exact_post_time_desc), Prefs.KEY_EXACT_POST_TIME, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_exact_time_seconds_title), getString(R.string.feature_exact_time_seconds_desc), Prefs.KEY_EXACT_TIME_SECONDS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_exact_comment_time_title), getString(R.string.feature_exact_comment_time_desc), Prefs.KEY_EXACT_COMMENT_TIME, false));
+        list.add(FeatureItem.header(getString(R.string.section_extras)));
+        list.add(FeatureItem.toggle(getString(R.string.feature_original_audio_title), getString(R.string.feature_original_audio_desc), Prefs.KEY_ORIGINAL_AUDIO, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_seekbar_always_title), getString(R.string.feature_seekbar_always_desc), Prefs.KEY_SEEKBAR_ALWAYS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_exact_counts_title), getString(R.string.feature_exact_counts_desc), Prefs.KEY_EXACT_COUNTS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_no_forced_brightness_title), getString(R.string.feature_no_forced_brightness_desc), Prefs.KEY_NO_FORCED_BRIGHTNESS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_privacy_no_watch_title), getString(R.string.feature_privacy_no_watch_desc), Prefs.KEY_PRIVACY_NO_WATCH, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_privacy_no_search_title), getString(R.string.feature_privacy_no_search_desc), Prefs.KEY_PRIVACY_NO_SEARCH, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_quic_off_title), getString(R.string.feature_quic_off_desc), Prefs.KEY_QUIC_OFF, false));
         list.add(FeatureItem.header(getString(R.string.section_flags)));
         list.add(FeatureItem.toggle(getString(R.string.feature_flags_engine_title), getString(R.string.feature_flags_engine_desc), Prefs.KEY_FLAGS_ENGINE, true));
         list.add(FeatureItem.toggle(getString(R.string.feature_flags_defaults_title), getString(R.string.feature_flags_defaults_desc), Prefs.KEY_FLAGS_DEFAULTS, true));

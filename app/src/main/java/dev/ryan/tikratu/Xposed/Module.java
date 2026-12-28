@@ -121,6 +121,7 @@ public class Module extends io.github.libxposed.api.XposedModule {
         new dev.ryan.tikratu.mods.interaction.ConfirmTapsBlocker().block(cl);
         new dev.ryan.tikratu.mods.feed.ExactTimeBlocker().block(cl);
         dev.ryan.tikratu.mods.feed.SeenVideos.install(cl);
+        new dev.ryan.tikratu.mods.media.PlayerPrivacyBlocker().block(cl);
         new FeedFilterBlocker().block(cl);
         new StopVideoLoopingBlocker().block(cl);
         new PlaybackSpeedBlocker().block(cl);
