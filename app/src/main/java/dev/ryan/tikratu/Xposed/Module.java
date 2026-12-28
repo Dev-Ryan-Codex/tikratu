@@ -115,7 +115,7 @@ public class Module extends io.github.libxposed.api.XposedModule {
         new FontStyleBlocker().block(cl);
         new TakoAiBlocker().block(cl);
         new PendantBlocker().block(cl);
-        new TranslucentNavBlocker().block(cl);
+        new dev.ryan.tikratu.mods.ui.GlassBlocker().block(cl);
         new dev.ryan.tikratu.mods.flags.FlagOverrideBlocker().block(cl);
         new dev.ryan.tikratu.mods.privacy.GhostModeBlocker().block(cl);
         new dev.ryan.tikratu.mods.interaction.ConfirmTapsBlocker().block(cl);

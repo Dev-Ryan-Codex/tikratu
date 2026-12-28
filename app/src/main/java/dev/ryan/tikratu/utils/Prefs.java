@@ -57,6 +57,12 @@ public final class Prefs {
     public static final String KEY_HIDE_PENDANT = "pref_hide_pendant";
     public static final String KEY_TRANSLUCENT_NAV = "pref_translucent_nav";
     public static final String KEY_FLAGS_ENGINE = "pref_flags_engine";
+    public static final String KEY_GLASS_BAR = "pref_glass_bar";
+    public static final String KEY_GLASS_FILL = "pref_glass_fill";
+    public static final String KEY_GLASS_IOS = "pref_glass_ios";
+    public static final String KEY_GLASS_LIQUID = "pref_glass_liquid";
+    public static final String KEY_GLASS_TINTED = "pref_glass_tinted";
+    public static final String KEY_GLASS_UNDER = "pref_glass_under";
     public static final String KEY_SAVE_AVATAR = "pref_save_avatar";
     public static final String KEY_STREAK_AUTO = "pref_streak_auto";
     public static final String KEY_STREAK_AUTO_HOUR = "pref_streak_auto_hour";

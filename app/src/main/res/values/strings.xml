@@ -437,4 +437,17 @@
     <string name="feature_streak_hour_title">Hora para renovar rachas</string>
     <string name="feature_save_avatar_title">Botón para guardar fotos de perfil</string>
     <string name="feature_save_avatar_desc">Al ampliar la foto de perfil de alguien aparece «Guardar foto de perfil», que la guarda en Imágenes/TikTok.</string>
+    <string name="section_glass">Liquid Glass</string>
+    <string name="feature_glass_bar_title">Barra inferior de cristal</string>
+    <string name="feature_glass_bar_desc">Sustituye la barra de pestañas por una barra de cristal flotante. Requiere reiniciar TikTok.</string>
+    <string name="feature_glass_liquid_title">Liquid Glass</string>
+    <string name="feature_glass_liquid_desc">La lente se desliza entre pestañas y se puede arrastrar con el dedo.</string>
+    <string name="feature_glass_ios_title">Estilo iPhone</string>
+    <string name="feature_glass_ios_desc">Barra gris esmerilada con un borde suave y una burbuja simple bajo la pestaña elegida, como en TikTok para iPhone.</string>
+    <string name="feature_glass_tinted_title">Cristal tintado</string>
+    <string name="feature_glass_tinted_desc">Panel más denso en vez del transparente; los iconos se leen bien sobre cualquier vídeo.</string>
+    <string name="feature_glass_under_title">Fondo real bajo el cristal</string>
+    <string name="feature_glass_under_desc">La barra deja ver lo que se desplaza debajo (cuadrícula del perfil, listas). Sobre el feed se queda igual.</string>
+    <string name="feature_glass_fill_title">Extender el vídeo bajo la barra</string>
+    <string name="feature_glass_fill_desc">El vídeo del feed llega hasta abajo sin franjas; recorta un poco los lados.</string>
 </resources>
