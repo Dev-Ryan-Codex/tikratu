@@ -41,6 +41,10 @@ public class StreakBlocker {
     private static volatile Object service;
     private static volatile Method statusM, fireM;
     private static Handler handler;
+    private static volatile boolean hooked;
+    private static final String ACTION_WAKE = "dev.ryan.tikratu.STREAK_WAKE";
+    private static final long WARM_WAIT = 20_000;
+    private static final long WAKE_BUDGET = 50_000;
 
     public void block(ClassLoader cl) {
         if (!RuntimeSettings.enabled(Prefs.KEY_STREAK_AUTO, false)) return;
@@ -62,7 +66,8 @@ public class StreakBlocker {
                     handler.postDelayed(this, ROUND_MS);
                 }
             }, 60_000);
-            ModuleLog.line(TAG + "programadas (cada 15 min desde las " + hour() + ":00)");
+            hookWake(cl, iface);
+            ModuleLog.line(TAG + "programadas (cada 15 min desde las " + hour() + ":00, y despertar desde TikRatu)");
         } catch (Throwable e) {
             ModuleLog.line(TAG + "fallo (" + e.getMessage() + ")");
         }
@@ -88,10 +93,12 @@ public class StreakBlocker {
     }
 
     /** Toma el servicio de rachas y engancha su implementación para apuntar las conversaciones. */
-    private static void attach(ClassLoader cl, Class<?> iface) throws Exception {
+    private static synchronized void attach(ClassLoader cl, Class<?> iface) throws Exception {
         Object s = serviceManagerGet(cl, SERVICE);
         if (s == null) return;
         service = s;
+        if (hooked) return;
+        hooked = true;
         int n = 0;
         for (Method m : s.getClass().getDeclaredMethods()) {
             Class<?>[] p = m.getParameterTypes();
@@ -105,6 +112,116 @@ public class StreakBlocker {
             n++;
         }
         ModuleLog.line(TAG + "servicio " + s.getClass().getName() + " (" + n + " ganchos)");
+    }
+
+    /**
+     * Despertar desde TikRatu (alarma): TikRatu manda un broadcast explícito a NetworkReceiver.
+     * Se retiene el receptor (goAsync) para que Android no congele el proceso, se pone en marcha la
+     * mensajería como hace Tigrik (warmUp), se espera a que el servicio de rachas responda y se hace
+     * la ronda.
+     */
+    private void hookWake(final ClassLoader cl, final Class<?> iface) {
+        try {
+            Class<?> r = XposedHelpers.findClassIfExists("com.ss.android.ugc.aweme.common.net.NetworkReceiver", cl);
+            if (r == null) { ModuleLog.line(TAG + "NetworkReceiver no existe"); return; }
+            XposedBridge.hookAllMethods(r, "onReceive", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (param.args.length < 2 || !(param.args[1] instanceof android.content.Intent)) return;
+                    if (!ACTION_WAKE.equals(((android.content.Intent) param.args[1]).getAction())) return;
+                    param.setResult(null);
+                    final Object pending;
+                    Object pr = null;
+                    try { pr = XposedHelpers.callMethod(param.thisObject, "goAsync"); } catch (Throwable ignored) { }
+                    pending = pr;
+                    final Context ctx = (Context) param.args[0];
+                    ModuleLog.line(TAG + "despertado por TikRatu");
+                    new Thread(() -> {
+                        long end = android.os.SystemClock.elapsedRealtime() + WAKE_BUDGET;
+                        try {
+                            if (service == null) attach(cl, iface);
+                            if (service == null || !anyAnswered()) warmUp(cl, ctx);
+                            if (service == null) attach(cl, iface);
+                            long wait = android.os.SystemClock.elapsedRealtime() + WARM_WAIT;
+                            while (service != null && !anyAnswered() && android.os.SystemClock.elapsedRealtime() < wait) {
+                                Thread.sleep(2000);
+                                if (service == null) attach(cl, iface);
+                            }
+                            round();
+                            long left = end - android.os.SystemClock.elapsedRealtime();
+                            if (left > 0) Thread.sleep(Math.min(left, 8000));   // deja salir los envíos
+                        } catch (Throwable e) {
+                            ModuleLog.line(TAG + "ronda (despertar): " + e);
+                        } finally {
+                            try { if (pending != null) XposedHelpers.callMethod(pending, "finish"); } catch (Throwable ignored) { }
+                        }
+                    }, "tikratu-streak-wake").start();
+                }
+            });
+            ModuleLog.line(TAG + "hooked despertar (NetworkReceiver)");
+        } catch (Throwable e) {
+            ModuleLog.line(TAG + "fallo despertar (" + e.getMessage() + ")");
+        }
+    }
+
+    /** Hay al menos un chat apuntado cuya racha ya responde el servicio. */
+    private static boolean anyAnswered() {
+        if (service == null) return false;
+        SharedPreferences sp = prefs();
+        if (sp == null) return false;
+        for (String conv : sp.getStringSet("convos", new HashSet<>())) {
+            try {
+                if (XposedHelpers.callMethod(service, "LJIIJJI", conv, false) != null) return true;
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
+    }
+
+    /** Pone en marcha la mensajería sin abrir TikTok (Tigrik dh3q.warmUp). */
+    private static void warmUp(ClassLoader cl, Context ctx) {
+        try {
+            Class<?> sm = cl.loadClass("com.ss.android.ugc.aweme.framework.services.ServiceManager");
+            Object inst = sm.getMethod("get").invoke(null);
+            final Class<?> imIface = cl.loadClass("com.ss.android.ugc.aweme.im.service.IIMService");
+            Object im = sm.getMethod("getService", Class.class).invoke(inst, imIface);
+            if (im == null) { ModuleLog.line(TAG + "warm: sin servicio de mensajes"); return; }
+            final Object[] host = new Object[1];
+            Object proxy = java.lang.reflect.Proxy.newProxyInstance(imIface.getClassLoader(), new Class[]{imIface}, (o, m, a) -> {
+                if ("initialize".equals(m.getName()) && a != null && a.length == 1) host[0] = a[0];
+                Class<?> rt = m.getReturnType();
+                if (rt == boolean.class) return false;
+                if (rt == int.class || rt == long.class || rt == short.class || rt == byte.class) return 0;
+                if (rt == float.class || rt == double.class) return 0;
+                if (rt == char.class) return (char) 0;
+                return null;
+            });
+            Object impl = cl.loadClass("com.ss.android.ugc.aweme.im.IMProxyImpl").getDeclaredConstructor().newInstance();
+            for (Method m : impl.getClass().getDeclaredMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (p.length == 1 && p[0] == imIface && !java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
+                    m.setAccessible(true);
+                    m.invoke(impl, proxy);
+                    break;
+                }
+            }
+            if (host[0] != null) {
+                for (Method m : im.getClass().getMethods()) {
+                    if ("initIM".equals(m.getName()) && m.getParameterCount() == 1 && m.getParameterTypes()[0].isInstance(host[0])) {
+                        m.invoke(im, host[0]);
+                        ModuleLog.line(TAG + "warm: mensajería iniciada");
+                        break;
+                    }
+                }
+            }
+            try {
+                Class<?> idle = cl.loadClass("com.ss.android.ugc.aweme.im.service.provider.IMService$IdleTask");
+                idle.getMethod("run", Context.class).invoke(idle.getConstructor(long.class).newInstance(0L), ctx);
+            } catch (Throwable ignored) {
+            }
+        } catch (Throwable e) {
+            ModuleLog.line(TAG + "warm: " + e);
+        }
     }
 
     private static synchronized void remember(String conv) {

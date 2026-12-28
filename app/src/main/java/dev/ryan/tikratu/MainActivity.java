@@ -293,6 +293,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         refreshStatus();
+        dev.ryan.tikratu.streak.StreakAutoScheduler.schedule(this);
     }
 
     private void refreshStatus() {
@@ -390,7 +391,7 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.toggle(getString(R.string.feature_toptab_hide_following_title), getString(R.string.feature_toptab_hide_following_desc), Prefs.KEY_TOPTAB_HIDE_FOLLOWING, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_toptab_hide_extras_title), getString(R.string.feature_toptab_hide_extras_desc), Prefs.KEY_TOPTAB_HIDE_EXTRAS, false));
         list.add(FeatureItem.header(getString(R.string.section_streaks)));
-        list.add(FeatureItem.toggle(getString(R.string.feature_streak_auto_title), getString(R.string.feature_streak_auto_desc), Prefs.KEY_STREAK_AUTO, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_streak_auto_title), getString(R.string.feature_streak_auto_desc), Prefs.KEY_STREAK_AUTO, false, (z) -> dev.ryan.tikratu.streak.StreakAutoScheduler.schedule(this)));
         String[] hours = new String[24];
         for (int h = 0; h < 24; h++) hours[h] = String.format(java.util.Locale.ROOT, "%02d:00", h);
         list.add(choiceAction(R.string.feature_streak_hour_title, Prefs.KEY_STREAK_AUTO_HOUR, hours));
@@ -549,6 +550,7 @@ public class MainActivity extends AppCompatActivity {
             try { checked = Integer.parseInt(AppPrefs.getString(this, key, "0")); } catch (Throwable ignored) { }
             new AlertDialog.Builder(this).setTitle(titleRes).setSingleChoiceItems(labels, checked, (d, i) -> {
                 AppPrefs.putString(this, key, String.valueOf(i));
+                dev.ryan.tikratu.streak.StreakAutoScheduler.schedule(this);
                 holder[0].value = labels[i];
                 refresh(holder[0]);
                 d.dismiss();

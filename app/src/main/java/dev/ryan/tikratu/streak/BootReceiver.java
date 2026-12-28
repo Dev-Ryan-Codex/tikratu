@@ -10,6 +10,7 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         if ("android.intent.action.BOOT_COMPLETED".equals(intent.getAction())) {
             StreakReminderScheduler.rearmIfEnabled(context);
+            StreakAutoScheduler.schedule(context);
         }
     }
 }
