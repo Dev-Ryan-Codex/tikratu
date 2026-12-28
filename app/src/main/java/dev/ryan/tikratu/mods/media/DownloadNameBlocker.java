@@ -109,28 +109,50 @@ public class DownloadNameBlocker {
             Object video = XposedHelpers.callMethod(aweme, "getVideo");
             Object list = video == null ? null : XposedHelpers.callMethod(video, "getBitRate");
             lastDiag = "video=" + (video != null) + " calidades=" + (list instanceof java.util.List ? ((java.util.List<?>) list).size() : -1);
-            if (!(list instanceof java.util.List)) return null;
             String url = null;
             long bestRank = -1;
-            for (Object b : (java.util.List<?>) list) {
-                if (b == null) continue;
-                Object addr = XposedHelpers.callMethod(b, "getPlayAddr");
-                Object urls = addr == null ? null : XposedHelpers.callMethod(addr, "getUrlList");
-                if (!(urls instanceof java.util.List) || ((java.util.List<?>) urls).isEmpty()) continue;
-                String u = String.valueOf(((java.util.List<?>) urls).get(0));
-                if (u.contains("bytevc2")) continue;
-                long h = num(b, "getVideoHeight"), br = num(b, "getBitRate");
-                long rank = h * 100_000_000L + br;
+            // Orden: mayor altura > H.264 (mejor calidad por archivo y compatible) > mayor bitrate.
+            if (list instanceof java.util.List) {
+                for (Object b : (java.util.List<?>) list) {
+                    if (b == null) continue;
+                    String u = firstUrl(XposedHelpers.callMethod(b, "getPlayAddr"));
+                    if (u == null || u.contains("bytevc2")) continue;
+                    long h = num(b, "getVideoHeight"), br = num(b, "getBitRate");
+                    boolean h264 = num(b, "isBytevc1") != 1;
+                    long rank = h * 1_000_000_000L + (h264 ? 500_000_000L : 0) + br;
+                    if (rank > bestRank) {
+                        bestRank = rank;
+                        url = u;
+                        lastPick = h + "p " + (h264 ? "H.264" : "H.265") + " " + (br / 1000) + " kbps";
+                    }
+                }
+            }
+            // La versión H.264 principal no siempre está en la lista de bitrates.
+            Object main = video == null ? null : XposedHelpers.callMethod(video, "getPlayAddrH264");
+            String mu = firstUrl(main);
+            if (mu != null) {
+                long h = Math.max(num(main, "getHeight"), num(main, "getWidth") > num(main, "getHeight") ? 0 : num(main, "getHeight"));
+                if (h == 0) h = num(video, "getHeight");
+                long rank = h * 1_000_000_000L + 500_000_000L + 400_000_000L;
                 if (rank > bestRank) {
                     bestRank = rank;
-                    url = u;
-                    lastPick = h + "p, " + (br / 1000) + " kbps, " + XposedHelpers.callMethod(b, "getGearName");
+                    url = mu;
+                    lastPick = h + "p H.264 (principal)";
                 }
             }
             return url;
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    private static String firstUrl(Object urlModel) {
+        try {
+            Object urls = urlModel == null ? null : XposedHelpers.callMethod(urlModel, "getUrlList");
+            if (urls instanceof java.util.List && !((java.util.List<?>) urls).isEmpty()) return String.valueOf(((java.util.List<?>) urls).get(0));
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     private static long num(Object o, String m) {
