@@ -30,6 +30,33 @@ public class PlaybackSpeedBlocker {
             }
         }
         ModuleLog.line("(TikRatu | PlaybackSpeedBlocker): hooked TTVideoEngine (" + hooked + " métodos play/start)");
+        hookChosen(classLoader);
+    }
+
+    /** Recordar velocidad (Tigrik byOl.chosen, nativo): X.07sW.LJ(float, Aweme, ...) es la elección del usuario. */
+    private void hookChosen(ClassLoader cl) {
+        try {
+            Class<?> c = XposedHelpers.findClassIfExists("X.07sW", cl);
+            if (c == null) { ModuleLog.line("(TikRatu | PlaybackSpeedBlocker): selector de velocidad no encontrado"); return; }
+            int n = 0;
+            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (p.length < 2 || p[0] != float.class || !p[1].getName().endsWith(".Aweme")) continue;
+                dev.ryan.tikratu.compat.XposedBridge.hookMethod(m, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        if (!RuntimeSettings.enabled(Prefs.KEY_REMEMBER_SPEED, false)) return;
+                        android.content.Context ctx = RuntimeSettings.context();
+                        if (ctx != null) ctx.getSharedPreferences("tikratu_speed", 0).edit()
+                                .putFloat("speed", (Float) param.args[0]).apply();
+                    }
+                });
+                n++;
+            }
+            ModuleLog.line("(TikRatu | PlaybackSpeedBlocker): hooked selector de velocidad (" + n + ")");
+        } catch (Throwable t) {
+            ModuleLog.line("(TikRatu | PlaybackSpeedBlocker): fallo selector (" + t.getMessage() + ")");
+        }
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -57,6 +84,11 @@ public class PlaybackSpeedBlocker {
     }
 
     private static float currentSpeed() {
+        if (RuntimeSettings.enabled(Prefs.KEY_REMEMBER_SPEED, false)) {
+            android.content.Context ctx = RuntimeSettings.context();
+            float r = ctx == null ? 0f : ctx.getSharedPreferences("tikratu_speed", 0).getFloat("speed", 0f);
+            if (r > 0f) return r;
+        }
         String v = RuntimeSettings.getString(Prefs.KEY_PLAYBACK_SPEED, Prefs.DEFAULT_PLAYBACK_SPEED);
         try {
             return Float.parseFloat(v.trim());

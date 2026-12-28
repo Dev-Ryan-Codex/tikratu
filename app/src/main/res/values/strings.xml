@@ -403,4 +403,8 @@
     <string name="feature_download_hq_desc">Guarda la versión de mayor bitrate del vídeo (H.264 si existe) en lugar de la comprimida para compartir.</string>
     <string name="feature_no_ai_watermark_title">Sin marca de IA al descargar</string>
     <string name="feature_no_ai_watermark_desc">Evita la marca de agua que TikTok añade a vídeos generados con IA o del chat de IA al descargarlos.</string>
+    <string name="feature_remember_speed_title">Recordar velocidad de reproducción</string>
+    <string name="feature_remember_speed_desc">La velocidad que elijas en un vídeo se mantiene en los siguientes y al reabrir TikTok.</string>
+    <string name="feature_hide_system_bars_title">Ocultar barras del sistema</string>
+    <string name="feature_hide_system_bars_desc">Pantalla completa sin barra de estado ni de navegación; desliza desde el borde para verlas. Requiere reiniciar TikTok.</string>
 </resources>

@@ -126,6 +126,7 @@ public class Module extends io.github.libxposed.api.XposedModule {
         new dev.ryan.tikratu.mods.interaction.CommentsPhotosBlocker().block(cl);
         new dev.ryan.tikratu.mods.interaction.CommentFilterLiveBlocker().block(cl);
         new dev.ryan.tikratu.mods.media.VideoQualityBlocker().block(cl);
+        new dev.ryan.tikratu.mods.ui.SystemBarsBlocker().block(cl);
         new FeedFilterBlocker().block(cl);
         new StopVideoLoopingBlocker().block(cl);
         new PlaybackSpeedBlocker().block(cl);

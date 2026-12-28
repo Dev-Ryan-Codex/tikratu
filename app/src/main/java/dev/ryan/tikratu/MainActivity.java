@@ -196,7 +196,9 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.toggle(getString(R.string.feature_exact_comment_time_title), getString(R.string.feature_exact_comment_time_desc), Prefs.KEY_EXACT_COMMENT_TIME, false));
         list.add(FeatureItem.header(getString(R.string.section_extras)));
         list.add(FeatureItem.toggle(getString(R.string.feature_original_audio_title), getString(R.string.feature_original_audio_desc), Prefs.KEY_ORIGINAL_AUDIO, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_remember_speed_title), getString(R.string.feature_remember_speed_desc), Prefs.KEY_REMEMBER_SPEED, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_seekbar_always_title), getString(R.string.feature_seekbar_always_desc), Prefs.KEY_SEEKBAR_ALWAYS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_hide_system_bars_title), getString(R.string.feature_hide_system_bars_desc), Prefs.KEY_HIDE_SYSTEM_BARS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_exact_counts_title), getString(R.string.feature_exact_counts_desc), Prefs.KEY_EXACT_COUNTS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_no_forced_brightness_title), getString(R.string.feature_no_forced_brightness_desc), Prefs.KEY_NO_FORCED_BRIGHTNESS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_privacy_no_watch_title), getString(R.string.feature_privacy_no_watch_desc), Prefs.KEY_PRIVACY_NO_WATCH, false));

@@ -57,6 +57,8 @@ public final class Prefs {
     public static final String KEY_HIDE_PENDANT = "pref_hide_pendant";
     public static final String KEY_TRANSLUCENT_NAV = "pref_translucent_nav";
     public static final String KEY_FLAGS_ENGINE = "pref_flags_engine";
+    public static final String KEY_HIDE_SYSTEM_BARS = "pref_hide_system_bars";
+    public static final String KEY_REMEMBER_SPEED = "pref_remember_speed";
     public static final String KEY_DOWNLOAD_HQ = "pref_download_hq";
     public static final String KEY_NO_AI_WATERMARK = "pref_no_ai_watermark";
     public static final String KEY_QUALITY_MAX_WIFI = "pref_quality_max_wifi";
