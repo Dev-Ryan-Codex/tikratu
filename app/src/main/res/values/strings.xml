@@ -393,4 +393,10 @@
     <string name="feature_comment_block_users_title">Ocultar comentarios de estas cuentas (@usuario, separadas por comas)</string>
     <string name="feature_live_keep_quality_title">Recordar calidad de LIVE</string>
     <string name="feature_live_keep_quality_desc">Usa en cada LIVE la última calidad que elegiste.</string>
+    <string name="feature_quality_max_wifi_title">Máxima calidad de vídeo con Wi-Fi</string>
+    <string name="feature_quality_max_wifi_desc">Con Wi-Fi siempre se reproduce la versión de mayor bitrate.</string>
+    <string name="feature_quality_max_mobile_title">Máxima calidad de vídeo con datos</string>
+    <string name="feature_quality_max_mobile_desc">También con datos móviles (gasta más datos).</string>
+    <string name="feature_force_h264_title">Forzar códec H.264</string>
+    <string name="feature_force_h264_desc">Evita H.265 si da problemas de reproducción o calienta el teléfono.</string>
 </resources>

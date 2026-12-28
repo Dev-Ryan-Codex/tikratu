@@ -200,6 +200,9 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.toggle(getString(R.string.feature_privacy_no_watch_title), getString(R.string.feature_privacy_no_watch_desc), Prefs.KEY_PRIVACY_NO_WATCH, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_privacy_no_search_title), getString(R.string.feature_privacy_no_search_desc), Prefs.KEY_PRIVACY_NO_SEARCH, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_quic_off_title), getString(R.string.feature_quic_off_desc), Prefs.KEY_QUIC_OFF, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_quality_max_wifi_title), getString(R.string.feature_quality_max_wifi_desc), Prefs.KEY_QUALITY_MAX_WIFI, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_quality_max_mobile_title), getString(R.string.feature_quality_max_mobile_desc), Prefs.KEY_QUALITY_MAX_MOBILE, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_force_h264_title), getString(R.string.feature_force_h264_desc), Prefs.KEY_FORCE_H264, false));
         list.add(FeatureItem.header(getString(R.string.section_profile_inbox)));
         list.add(FeatureItem.toggle(getString(R.string.feature_profile_hide_views_title), getString(R.string.feature_profile_hide_views_desc), Prefs.KEY_PROFILE_HIDE_VIEWS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_profile_hide_add_friends_title), getString(R.string.feature_profile_hide_add_friends_desc), Prefs.KEY_PROFILE_HIDE_ADD_FRIENDS, false));
