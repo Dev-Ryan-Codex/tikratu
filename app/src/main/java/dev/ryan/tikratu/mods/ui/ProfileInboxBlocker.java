@@ -86,27 +86,35 @@ public class ProfileInboxBlocker {
         try {
             final Class<?> comps = XposedHelpers.findClassIfExists(
                     "com.ss.android.ugc.profile.platform.base.data.ProfileComponents", cl);
-            Class<?> host = XposedHelpers.findClassIfExists("X.1LWf", cl);
-            if (comps == null || host == null) {
-                ModuleLog.line(TAG + "ProfileComponents / X.1LWf no encontrados");
+            Class<?> pu = XposedHelpers.findClassIfExists("com.ss.android.ugc.profile.platform.base.data.ProfileUser", cl);
+            if (comps == null || pu == null) {
+                ModuleLog.line(TAG + "ProfileComponents / ProfileUser no encontrados");
                 return;
             }
+            // El nombre ofuscado del procesador cambia entre compilaciones (X.1L3x en musically
+            // 48.3.3, X.1LWf en trill): se prueban candidatos y se engancha por tipo de parámetro.
             int n = 0;
-            for (Method m : host.getDeclaredMethods()) {
-                if (!m.getName().equals("LJJIZ") && !m.getName().equals("LJJJJ")) continue;
-                XposedBridge.hookMethod(m, new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
-                        boolean views = on(Prefs.KEY_PROFILE_HIDE_VIEWS), friends = on(Prefs.KEY_PROFILE_HIDE_ADD_FRIENDS);
-                        if (!views && !friends) return;
-                        for (Object a : param.args) {
-                            if (a == null) continue;
-                            if (comps.isInstance(a)) prune(a, comps, views, friends, 0);
-                            else pruneFields(a, comps, views, friends);
+            for (String hn : new String[]{"X.1L3x", "X.1LWf", "com.ss.android.ugc.profile.platform.base.assemble.ProfileRootBaseComponent"}) {
+                Class<?> host = XposedHelpers.findClassIfExists(hn, cl);
+                if (host == null) continue;
+                for (Method m : host.getDeclaredMethods()) {
+                    boolean takes = false;
+                    for (Class<?> t : m.getParameterTypes()) if (t == pu) takes = true;
+                    if (!takes) continue;
+                    XposedBridge.hookMethod(m, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            boolean views = on(Prefs.KEY_PROFILE_HIDE_VIEWS), friends = on(Prefs.KEY_PROFILE_HIDE_ADD_FRIENDS);
+                            if (!views && !friends) return;
+                            for (Object a : param.args) {
+                                if (a == null) continue;
+                                if (comps.isInstance(a)) prune(a, comps, views, friends, 0);
+                                else pruneFields(a, comps, views, friends);
+                            }
                         }
-                    }
-                });
-                n++;
+                    });
+                    n++;
+                }
             }
             ModuleLog.line(TAG + "hooked botones del perfil (" + n + ")");
         } catch (Throwable t) {
