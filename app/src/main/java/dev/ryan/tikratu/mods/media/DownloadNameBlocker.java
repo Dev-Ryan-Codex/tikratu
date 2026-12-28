@@ -33,12 +33,10 @@ public class DownloadNameBlocker {
                     @Override
                     protected void beforeHookedMethod(MethodHookParam param) {
                         if (RuntimeSettings.enabled(Prefs.KEY_DOWNLOAD_HQ, false)) {
-                            Object aw = find(param.thisObject, 2);
+                            Object aw = find(param.thisObject, 3);
                             String best = aw == null ? null : bestUrl(aw);
-                            if (best != null) {
-                                param.args[0] = best;
-                                if (!loggedHq) { loggedHq = true; ModuleLog.line(TAG + "descarga en máxima calidad: " + lastPick); }
-                            }
+                            ModuleLog.line(TAG + "HQ: aweme=" + (aw != null) + " " + lastDiag + (best != null ? " → " + lastPick : ""));
+                            if (best != null) param.args[0] = best;
                         }
                         Object name = param.args[1];
                         boolean broken = name == null || ((String) name).startsWith("null");
@@ -66,6 +64,32 @@ public class DownloadNameBlocker {
                 });
                 n++;
             }
+            // La lista de URLs del vídeo (AwemeVideoDownloadAbilityProtocol.LJFF()): la mejor primero.
+            Class<?> av = XposedHelpers.findClassIfExists("com.ss.android.ugc.trill.download.protocol.download.AwemeVideoDownloadAbilityProtocol", cl);
+            if (av != null) {
+                for (Method m : av.getDeclaredMethods()) {
+                    if (m.getParameterCount() != 0 || !java.util.List.class.isAssignableFrom(m.getReturnType())) continue;
+                    XposedBridge.hookMethod(m, new XC_MethodHook() {
+                        @Override
+                        @SuppressWarnings("unchecked")
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            if (!RuntimeSettings.enabled(Prefs.KEY_DOWNLOAD_HQ, false)) return;
+                            Object r = param.getResult();
+                            if (!(r instanceof java.util.List)) return;
+                            java.util.List<Object> in = (java.util.List<Object>) r;
+                            if (!in.isEmpty() && !(in.get(0) instanceof String)) return;
+                            Object aw = find(param.thisObject, 3);
+                            String best = aw == null ? null : bestUrl(aw);
+                            if (best == null) return;
+                            java.util.List<Object> out = new java.util.ArrayList<>();
+                            out.add(best);
+                            for (Object o : in) if (!best.equals(o)) out.add(o);
+                            param.setResult(out);
+                        }
+                    });
+                    n++;
+                }
+            }
             ModuleLog.line(TAG + "hooked (" + n + ")");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "fallo (" + t.getMessage() + ")");
@@ -74,6 +98,7 @@ public class DownloadNameBlocker {
 
     private static boolean loggedHq;
     private static String lastPick = "";
+    private static String lastDiag = "";
 
     /**
      * Máxima calidad (Tigrik cgmP.saveAddr/pickQuality): de Video.getBitRate() la entrada con mayor
@@ -83,6 +108,7 @@ public class DownloadNameBlocker {
         try {
             Object video = XposedHelpers.callMethod(aweme, "getVideo");
             Object list = video == null ? null : XposedHelpers.callMethod(video, "getBitRate");
+            lastDiag = "video=" + (video != null) + " calidades=" + (list instanceof java.util.List ? ((java.util.List<?>) list).size() : -1);
             if (!(list instanceof java.util.List)) return null;
             String url = null;
             long bestRank = -1;
