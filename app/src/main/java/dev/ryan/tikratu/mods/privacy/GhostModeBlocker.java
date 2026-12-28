@@ -27,12 +27,31 @@ public class GhostModeBlocker {
     private static final String TAG = "(TikRatu | Ghost): ";
     private static volatile Method requestM, urlM;
     private static volatile long liveEnterHeldAt;
+    /** Leído al responder (Tigrik bUW7.readNow): ventana de 15 s tras responder en un chat. */
+    private static volatile long readAllowedUntil;
 
     public void block(ClassLoader cl) {
         hookNetwork(cl);
         hookTyping(cl);
         hookPlayCount(cl);
         hookLiveKeep(cl);
+        try {
+            Class<?> r = XposedHelpers.findClassIfExists("X.19Zp", cl);
+            if (r != null) {
+                for (Method m : r.getDeclaredMethods()) {
+                    if (!m.getName().equals("LIZ") || m.getParameterCount() != 0 || m.getReturnType() != void.class) continue;
+                    XposedBridge.hookMethod(m, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            if (on(Prefs.KEY_GHOST_READ_ON_REPLY)) readAllowedUntil = SystemClock.uptimeMillis() + 15000;
+                        }
+                    });
+                    ModuleLog.line(TAG + "hooked leído al responder");
+                }
+            }
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "fallo leído al responder (" + t.getMessage() + ")");
+        }
     }
 
     private static boolean on(String k) {
@@ -66,7 +85,8 @@ public class GhostModeBlocker {
 
     private static String blockReason(String url) {
         if (on(Prefs.KEY_GHOST_READ) && (url.contains("/conversation/mark_read")
-                || url.contains("/conversation/batch_mark_read"))) return "leído";
+                || url.contains("/conversation/batch_mark_read"))
+                && SystemClock.uptimeMillis() > readAllowedUntil) return "leído";
         if (on(Prefs.KEY_GHOST_VIEWS) && url.contains("/profile/view_record/add")) return "visita de perfil";
         if (on(Prefs.KEY_GHOST_STORIES) && url.contains("/tiktok/story/view/report/")) return "historia vista";
         if (on(Prefs.KEY_GHOST_LIVE)) {

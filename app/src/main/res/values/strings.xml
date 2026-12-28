@@ -464,4 +464,8 @@
     <string name="feature_message_times_desc">Muestra la hora (con segundos) bajo cada mensaje del chat. Requiere reiniciar TikTok.</string>
     <string name="feature_read_ticks_title">Doble check de leído</string>
     <string name="feature_read_ticks_desc">Cambia la etiqueta «Visto» por un doble check, como en otras apps de mensajería. Requiere reiniciar TikTok.</string>
+    <string name="feature_ghost_read_on_reply_title">Marcar como leído al responder</string>
+    <string name="feature_ghost_read_on_reply_desc">Con «Ocultar el leído» activo, al responder en un chat sí se marca como leído (durante 15 s).</string>
+    <string name="feature_inbox_expand_title">Expandir Actividad y Nuevos seguidores</string>
+    <string name="feature_inbox_expand_desc">En la bandeja de entrada, esas secciones se muestran abiertas en vez de plegadas.</string>
 </resources>

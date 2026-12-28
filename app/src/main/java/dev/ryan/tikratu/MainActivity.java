@@ -201,6 +201,7 @@ public class MainActivity extends AppCompatActivity {
         list.add(choiceAction(R.string.feature_streak_hour_title, Prefs.KEY_STREAK_AUTO_HOUR, hours));
         list.add(FeatureItem.header(getString(R.string.section_ghost)));
         list.add(FeatureItem.toggle(getString(R.string.feature_ghost_read_title), getString(R.string.feature_ghost_read_desc), Prefs.KEY_GHOST_READ, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_ghost_read_on_reply_title), getString(R.string.feature_ghost_read_on_reply_desc), Prefs.KEY_GHOST_READ_ON_REPLY, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_ghost_typing_title), getString(R.string.feature_ghost_typing_desc), Prefs.KEY_GHOST_TYPING, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_ghost_views_title), getString(R.string.feature_ghost_views_desc), Prefs.KEY_GHOST_VIEWS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_ghost_stories_title), getString(R.string.feature_ghost_stories_desc), Prefs.KEY_GHOST_STORIES, false));
@@ -241,6 +242,7 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_menu_balance_title), getString(R.string.feature_hide_menu_balance_desc), Prefs.KEY_HIDE_MENU_BALANCE, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_menu_minis_title), getString(R.string.feature_hide_menu_minis_desc), Prefs.KEY_HIDE_MENU_MINIS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_inbox_stories_title), getString(R.string.feature_hide_inbox_stories_desc), Prefs.KEY_HIDE_INBOX_STORIES, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_inbox_expand_title), getString(R.string.feature_inbox_expand_desc), Prefs.KEY_INBOX_EXPAND, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_suggested_accounts_title), getString(R.string.feature_hide_suggested_accounts_desc), Prefs.KEY_HIDE_SUGGESTED_ACCOUNTS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_keep_unsent_title), getString(R.string.feature_keep_unsent_desc), Prefs.KEY_KEEP_UNSENT, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_message_times_title), getString(R.string.feature_message_times_desc), Prefs.KEY_MESSAGE_TIMES, false));
