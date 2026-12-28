@@ -187,6 +187,11 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.toggle(getString(R.string.feature_toptab_hide_friends_title), getString(R.string.feature_toptab_hide_friends_desc), Prefs.KEY_TOPTAB_HIDE_FRIENDS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_toptab_hide_following_title), getString(R.string.feature_toptab_hide_following_desc), Prefs.KEY_TOPTAB_HIDE_FOLLOWING, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_toptab_hide_extras_title), getString(R.string.feature_toptab_hide_extras_desc), Prefs.KEY_TOPTAB_HIDE_EXTRAS, false));
+        list.add(FeatureItem.header(getString(R.string.section_streaks)));
+        list.add(FeatureItem.toggle(getString(R.string.feature_streak_auto_title), getString(R.string.feature_streak_auto_desc), Prefs.KEY_STREAK_AUTO, false));
+        String[] hours = new String[24];
+        for (int h = 0; h < 24; h++) hours[h] = String.format(java.util.Locale.ROOT, "%02d:00", h);
+        list.add(choiceAction(R.string.feature_streak_hour_title, Prefs.KEY_STREAK_AUTO_HOUR, hours));
         list.add(FeatureItem.header(getString(R.string.section_ghost)));
         list.add(FeatureItem.toggle(getString(R.string.feature_ghost_read_title), getString(R.string.feature_ghost_read_desc), Prefs.KEY_GHOST_READ, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_ghost_typing_title), getString(R.string.feature_ghost_typing_desc), Prefs.KEY_GHOST_TYPING, false));

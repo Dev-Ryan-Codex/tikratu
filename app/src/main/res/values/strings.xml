@@ -431,4 +431,8 @@
     <string name="feature_toptab_hide_extras_desc">STEM, Tienda, Cerca, Series, Actividad y Temas.</string>
     <string name="feature_download_names_title">Nombrar descargas como @autor_ID</string>
     <string name="feature_download_names_desc">Los vídeos descargados se guardan como «@usuario_123456789.mp4» en vez de un nombre genérico. Los nombres rotos («null») se corrigen siempre.</string>
+    <string name="section_streaks">Rachas</string>
+    <string name="feature_streak_auto_title">Renovar rachas automáticamente</string>
+    <string name="feature_streak_auto_desc">A partir de la hora elegida, con TikTok abierto o en segundo plano, envía un fuego a los chats cuya racha está en gris y a punto de perderse (una vez al día por chat). Abre la bandeja de mensajes una vez para que TikRatu conozca tus chats. Requiere reiniciar TikTok.</string>
+    <string name="feature_streak_hour_title">Hora para renovar rachas</string>
 </resources>
