@@ -166,7 +166,7 @@ public class MainActivity extends AppCompatActivity {
         catalog.add(c);
         c = new Cat("\u2B07\uFE0F", 0xFF24303A, "Descargas", "Sin marca de agua, máxima calidad y más");
         sub(c, "Marca de agua", Prefs.KEY_WATERMARK_BLOCKER, Prefs.KEY_PHOTO_WATERMARK_BLOCKER, Prefs.KEY_NO_AI_WATERMARK);
-        sub(c, "Descargas", Prefs.KEY_DOWNLOAD_UNLOCK_BLOCKER, Prefs.KEY_DOWNLOAD_HQ, Prefs.KEY_DOWNLOAD_NAMES, Prefs.KEY_SAVE_AVATAR);
+        sub(c, "Descargas", Prefs.KEY_DOWNLOAD_UNLOCK_BLOCKER, Prefs.KEY_DOWNLOAD_PICKER, Prefs.KEY_DOWNLOAD_HQ, Prefs.KEY_DOWNLOAD_NAMES, Prefs.KEY_SAVE_AVATAR);
         catalog.add(c);
         c = new Cat("\uD83D\uDCAC", 0xFF3A2433, "Comentarios", "Encuestas, horas exactas y filtros");
         sub(c, "Comentarios", Prefs.KEY_POLL_RESULTS, Prefs.KEY_COMMENT_HANDLE, Prefs.KEY_EXACT_COMMENT_TIME, Prefs.KEY_HIDE_TYPING_SUGGEST, Prefs.KEY_COMMENTS_EXPAND, Prefs.KEY_COMMENTS_DANMAKU, Prefs.KEY_COMMENTS_NEW_EMOJI, Prefs.KEY_COMMENTS_NO_SHRINK, Prefs.KEY_COMMENTS_NO_LONGPRESS_EMOJI);
@@ -353,6 +353,7 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.toggle(getString(R.string.feature_watermark_title), getString(R.string.feature_watermark_desc), Prefs.KEY_WATERMARK_BLOCKER, true));
         list.add(FeatureItem.toggle(getString(R.string.feature_photo_watermark_title), getString(R.string.feature_photo_watermark_desc), Prefs.KEY_PHOTO_WATERMARK_BLOCKER, true));
         list.add(FeatureItem.toggle(getString(R.string.feature_download_unlock_title), getString(R.string.feature_download_unlock_desc), Prefs.KEY_DOWNLOAD_UNLOCK_BLOCKER, true));
+        list.add(FeatureItem.toggle(getString(R.string.feature_download_picker_title), getString(R.string.feature_download_picker_desc), Prefs.KEY_DOWNLOAD_PICKER, true));
         list.add(FeatureItem.toggle(getString(R.string.feature_download_hq_title), getString(R.string.feature_download_hq_desc), Prefs.KEY_DOWNLOAD_HQ, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_no_ai_watermark_title), getString(R.string.feature_no_ai_watermark_desc), Prefs.KEY_NO_AI_WATERMARK, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_download_names_title), getString(R.string.feature_download_names_desc), Prefs.KEY_DOWNLOAD_NAMES, false));

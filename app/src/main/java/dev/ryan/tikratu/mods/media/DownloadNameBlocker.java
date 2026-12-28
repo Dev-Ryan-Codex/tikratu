@@ -26,16 +26,26 @@ public class DownloadNameBlocker {
             Class<?> p = XposedHelpers.findClassIfExists("com.ss.android.ugc.aweme.share.download.protocol.DefaultDownloadAbilityProtocol", cl);
             if (p == null) { ModuleLog.line(TAG + "protocolo de descarga no cargado"); return; }
             int n = 0;
+            DownloadPicker.track();
             for (Method m : p.getDeclaredMethods()) {
                 Class<?>[] t = m.getParameterTypes();
                 if (!m.getName().equals("LIZJ") || t.length != 3 || t[0] != String.class || t[1] != String.class) continue;
                 XposedBridge.hookMethod(m, new XC_MethodHook() {
                     @Override
                     protected void beforeHookedMethod(MethodHookParam param) {
-                        if (RuntimeSettings.enabled(Prefs.KEY_DOWNLOAD_HQ, false)) {
+                        String picked = DownloadPicker.chosen(param.thisObject);
+                        if (picked != null) {
+                            param.args[0] = picked;
+                        } else if (RuntimeSettings.enabled(Prefs.KEY_DOWNLOAD_PICKER, true)) {
+                            Object aw = find(param.thisObject, 3);
+                            if (DownloadPicker.show(param.thisObject, (Method) param.method, param.args.clone(), aw)) {
+                                param.setResult(true);
+                                return;
+                            }
+                        }
+                        if (picked == null && RuntimeSettings.enabled(Prefs.KEY_DOWNLOAD_HQ, false)) {
                             Object aw = find(param.thisObject, 3);
                             String best = aw == null ? null : bestUrl(aw);
-                            ModuleLog.line(TAG + "HQ: aweme=" + (aw != null) + " " + lastDiag + (best != null ? " → " + lastPick : ""));
                             if (best != null) param.args[0] = best;
                         }
                         Object name = param.args[1];
