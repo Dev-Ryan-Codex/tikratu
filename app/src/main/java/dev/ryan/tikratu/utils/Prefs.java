@@ -57,6 +57,10 @@ public final class Prefs {
     public static final String KEY_HIDE_PENDANT = "pref_hide_pendant";
     public static final String KEY_TRANSLUCENT_NAV = "pref_translucent_nav";
     public static final String KEY_FLAGS_ENGINE = "pref_flags_engine";
+    public static final String KEY_POLL_RESULTS = "pref_poll_results";
+    public static final String KEY_HIDE_TYPING_SUGGEST = "pref_hide_typing_suggest";
+    public static final String KEY_COMMENT_HANDLE = "pref_comment_handle";
+    public static final String KEY_PHOTO_BEST = "pref_photo_best";
     public static final String KEY_PROFILE_HIDE_VIEWS = "pref_profile_hide_views";
     public static final String KEY_PROFILE_HIDE_ADD_FRIENDS = "pref_profile_hide_add_friends";
     public static final String KEY_HIDE_MENU_BALANCE = "pref_hide_menu_balance";

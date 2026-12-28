@@ -380,4 +380,13 @@
     <string name="feature_hide_inbox_stories_desc">Quita la fila de historias de la bandeja de entrada.</string>
     <string name="feature_hide_suggested_accounts_title">Ocultar cuentas sugeridas</string>
     <string name="feature_hide_suggested_accounts_desc">Quita las tarjetas de «Personas que quizá conozcas» de la bandeja.</string>
+    <string name="section_comments_photos">Comentarios y fotos</string>
+    <string name="feature_poll_results_title">Resultados de encuestas sin votar</string>
+    <string name="feature_poll_results_desc">Muestra los porcentajes de las encuestas de los comentarios sin tener que votar.</string>
+    <string name="feature_hide_typing_suggest_title">Sin sugerencias al escribir</string>
+    <string name="feature_hide_typing_suggest_desc">Quita el panel de emoji y stickers sugeridos mientras escribes un comentario.</string>
+    <string name="feature_comment_handle_title">@usuario en lugar del nombre</string>
+    <string name="feature_comment_handle_desc">En los comentarios muestra el @usuario en lugar del nombre visible.</string>
+    <string name="feature_photo_best_title">Fotos en la mejor calidad</string>
+    <string name="feature_photo_best_desc">En publicaciones de fotos carga la versión de mayor resolución disponible.</string>
 </resources>

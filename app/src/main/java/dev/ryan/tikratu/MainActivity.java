@@ -207,6 +207,11 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_menu_minis_title), getString(R.string.feature_hide_menu_minis_desc), Prefs.KEY_HIDE_MENU_MINIS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_inbox_stories_title), getString(R.string.feature_hide_inbox_stories_desc), Prefs.KEY_HIDE_INBOX_STORIES, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_suggested_accounts_title), getString(R.string.feature_hide_suggested_accounts_desc), Prefs.KEY_HIDE_SUGGESTED_ACCOUNTS, false));
+        list.add(FeatureItem.header(getString(R.string.section_comments_photos)));
+        list.add(FeatureItem.toggle(getString(R.string.feature_poll_results_title), getString(R.string.feature_poll_results_desc), Prefs.KEY_POLL_RESULTS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_hide_typing_suggest_title), getString(R.string.feature_hide_typing_suggest_desc), Prefs.KEY_HIDE_TYPING_SUGGEST, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_comment_handle_title), getString(R.string.feature_comment_handle_desc), Prefs.KEY_COMMENT_HANDLE, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_photo_best_title), getString(R.string.feature_photo_best_desc), Prefs.KEY_PHOTO_BEST, false));
         list.add(FeatureItem.header(getString(R.string.section_flags)));
         list.add(FeatureItem.toggle(getString(R.string.feature_flags_engine_title), getString(R.string.feature_flags_engine_desc), Prefs.KEY_FLAGS_ENGINE, true));
         list.add(FeatureItem.toggle(getString(R.string.feature_flags_defaults_title), getString(R.string.feature_flags_defaults_desc), Prefs.KEY_FLAGS_DEFAULTS, true));
