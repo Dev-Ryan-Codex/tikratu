@@ -183,8 +183,8 @@ public class MainActivity extends AppCompatActivity {
         sub(c, "Pestañas de abajo", Prefs.KEY_TAB_HIDE_FRIENDS, Prefs.KEY_TAB_HIDE_DISCOVER, Prefs.KEY_TAB_HIDE_SHOP, Prefs.KEY_TAB_HIDE_CREATE, Prefs.KEY_TAB_HIDE_INBOX);
         sub(c, "Pestañas de arriba", Prefs.KEY_TOPTAB_HIDE_LIVE, Prefs.KEY_TOPTAB_HIDE_FRIENDS, Prefs.KEY_TOPTAB_HIDE_FOLLOWING, Prefs.KEY_TOPTAB_HIDE_EXTRAS);
         sub(c, "Pantalla", Prefs.KEY_HIDE_SYSTEM_BARS, "@feature_font_style_title", Prefs.KEY_EXACT_COUNTS, Prefs.KEY_EXACT_POST_TIME, Prefs.KEY_EXACT_TIME_SECONDS);
-        sub(c, "Perfil", Prefs.KEY_PROFILE_HIDE_VIEWS, Prefs.KEY_PROFILE_HIDE_ADD_FRIENDS, Prefs.KEY_HIDE_MENU_BALANCE, Prefs.KEY_HIDE_MENU_MINIS);
-        sub(c, "Ocultar elementos", Prefs.KEY_HIDE_TAKO_AI, Prefs.KEY_HIDE_PENDANT, Prefs.KEY_HIDE_SEARCH_SUGGEST, Prefs.KEY_FAV_NO_LONGPRESS);
+        sub(c, "Perfil", Prefs.KEY_FOLLOW_STATUS, Prefs.KEY_COPY_PROFILE, Prefs.KEY_PROFILE_HIDE_VIEWS, Prefs.KEY_PROFILE_HIDE_ADD_FRIENDS, Prefs.KEY_HIDE_MENU_BALANCE, Prefs.KEY_HIDE_MENU_MINIS);
+        sub(c, "Ocultar elementos", Prefs.KEY_HIDE_PROMOS, Prefs.KEY_HIDE_TAKO_AI, Prefs.KEY_HIDE_PENDANT, Prefs.KEY_HIDE_SEARCH_SUGGEST, Prefs.KEY_FAV_NO_LONGPRESS);
         catalog.add(c);
         c = new Cat("\u270B", 0xFF33243A, "Toques y cuenta", "Confirmaciones e inicio de sesión");
         sub(c, "Confirmar toques", Prefs.KEY_CONFIRM_FOLLOW, Prefs.KEY_CONFIRM_LIKE, Prefs.KEY_CONFIRM_REPOST, Prefs.KEY_CONFIRM_SHARE);
@@ -434,6 +434,9 @@ public class MainActivity extends AppCompatActivity {
         list.add(FeatureItem.header(getString(R.string.section_profile_inbox)));
         list.add(FeatureItem.toggle(getString(R.string.feature_profile_hide_views_title), getString(R.string.feature_profile_hide_views_desc), Prefs.KEY_PROFILE_HIDE_VIEWS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_profile_hide_add_friends_title), getString(R.string.feature_profile_hide_add_friends_desc), Prefs.KEY_PROFILE_HIDE_ADD_FRIENDS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_follow_status_title), getString(R.string.feature_follow_status_desc), Prefs.KEY_FOLLOW_STATUS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_copy_profile_title), getString(R.string.feature_copy_profile_desc), Prefs.KEY_COPY_PROFILE, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_hide_promos_title), getString(R.string.feature_hide_promos_desc), Prefs.KEY_HIDE_PROMOS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_menu_balance_title), getString(R.string.feature_hide_menu_balance_desc), Prefs.KEY_HIDE_MENU_BALANCE, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_menu_minis_title), getString(R.string.feature_hide_menu_minis_desc), Prefs.KEY_HIDE_MENU_MINIS, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_hide_inbox_stories_title), getString(R.string.feature_hide_inbox_stories_desc), Prefs.KEY_HIDE_INBOX_STORIES, false));

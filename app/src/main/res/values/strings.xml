@@ -468,4 +468,10 @@
     <string name="feature_ghost_read_on_reply_desc">Con «Ocultar el leído» activo, al responder en un chat sí se marca como leído (durante 15 s).</string>
     <string name="feature_inbox_expand_title">Expandir Actividad y Nuevos seguidores</string>
     <string name="feature_inbox_expand_desc">En la bandeja de entrada, esas secciones se muestran abiertas en vez de plegadas.</string>
+    <string name="feature_follow_status_title">Mostrar si te sigue</string>
+    <string name="feature_follow_status_desc">En el perfil de otros aparece «Te sigue» o «No te sigue» junto al @usuario.</string>
+    <string name="feature_copy_profile_title">Copiar datos del perfil</string>
+    <string name="feature_copy_profile_desc">Mantén pulsado el @usuario de un perfil para copiar el nombre, el usuario, el ID, el enlace o la biografía.</string>
+    <string name="feature_hide_promos_title">Ocultar promociones flotantes</string>
+    <string name="feature_hide_promos_desc">Quita los banners flotantes de monedas y recompensas y las burbujas de la barra inferior.</string>
 </resources>
