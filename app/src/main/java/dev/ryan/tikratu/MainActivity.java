@@ -176,6 +176,16 @@ public class MainActivity extends AppCompatActivity {
         String[] gestureLong = {"Menú de TikTok", "Nada", "Copiar enlace del vídeo", "Copiar ID del vídeo"};
         list.add(choiceAction(R.string.feature_gesture_double_title, Prefs.KEY_GESTURE_DOUBLE, gestureDouble));
         list.add(choiceAction(R.string.feature_gesture_long_title, Prefs.KEY_GESTURE_LONG, gestureLong));
+        list.add(FeatureItem.header(getString(R.string.section_tabs)));
+        list.add(FeatureItem.toggle(getString(R.string.feature_tab_hide_friends_title), getString(R.string.feature_tab_hide_friends_desc), Prefs.KEY_TAB_HIDE_FRIENDS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_tab_hide_discover_title), getString(R.string.feature_tab_hide_discover_desc), Prefs.KEY_TAB_HIDE_DISCOVER, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_tab_hide_shop_title), getString(R.string.feature_tab_hide_shop_desc), Prefs.KEY_TAB_HIDE_SHOP, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_tab_hide_create_title), getString(R.string.feature_tab_hide_create_desc), Prefs.KEY_TAB_HIDE_CREATE, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_tab_hide_inbox_title), getString(R.string.feature_tab_hide_inbox_desc), Prefs.KEY_TAB_HIDE_INBOX, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_toptab_hide_live_title), getString(R.string.feature_toptab_hide_live_desc), Prefs.KEY_TOPTAB_HIDE_LIVE, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_toptab_hide_friends_title), getString(R.string.feature_toptab_hide_friends_desc), Prefs.KEY_TOPTAB_HIDE_FRIENDS, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_toptab_hide_following_title), getString(R.string.feature_toptab_hide_following_desc), Prefs.KEY_TOPTAB_HIDE_FOLLOWING, false));
+        list.add(FeatureItem.toggle(getString(R.string.feature_toptab_hide_extras_title), getString(R.string.feature_toptab_hide_extras_desc), Prefs.KEY_TOPTAB_HIDE_EXTRAS, false));
         list.add(FeatureItem.header(getString(R.string.section_ghost)));
         list.add(FeatureItem.toggle(getString(R.string.feature_ghost_read_title), getString(R.string.feature_ghost_read_desc), Prefs.KEY_GHOST_READ, false));
         list.add(FeatureItem.toggle(getString(R.string.feature_ghost_typing_title), getString(R.string.feature_ghost_typing_desc), Prefs.KEY_GHOST_TYPING, false));

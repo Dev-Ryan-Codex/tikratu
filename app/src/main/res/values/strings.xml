@@ -410,4 +410,23 @@
     <string name="section_gestures">Gestos</string>
     <string name="feature_gesture_double_title">Doble toque en el vídeo</string>
     <string name="feature_gesture_long_title">Mantener pulsado el vídeo</string>
+    <string name="section_tabs">Pestañas (requiere reiniciar TikTok)</string>
+    <string name="feature_tab_hide_friends_title">Ocultar pestaña Amigos (abajo)</string>
+    <string name="feature_tab_hide_friends_desc"></string>
+    <string name="feature_tab_hide_discover_title">Ocultar pestaña Explorar (abajo)</string>
+    <string name="feature_tab_hide_discover_desc"></string>
+    <string name="feature_tab_hide_shop_title">Ocultar pestaña Tienda (abajo)</string>
+    <string name="feature_tab_hide_shop_desc"></string>
+    <string name="feature_tab_hide_create_title">Ocultar botón Crear (+)</string>
+    <string name="feature_tab_hide_create_desc"></string>
+    <string name="feature_tab_hide_inbox_title">Ocultar pestaña Mensajes (abajo)</string>
+    <string name="feature_tab_hide_inbox_desc"></string>
+    <string name="feature_toptab_hide_live_title">Ocultar LIVE (arriba)</string>
+    <string name="feature_toptab_hide_live_desc"></string>
+    <string name="feature_toptab_hide_friends_title">Ocultar Comunidad/Amigos (arriba)</string>
+    <string name="feature_toptab_hide_friends_desc"></string>
+    <string name="feature_toptab_hide_following_title">Ocultar Siguiendo (arriba)</string>
+    <string name="feature_toptab_hide_following_desc"></string>
+    <string name="feature_toptab_hide_extras_title">Ocultar pestañas extra (arriba)</string>
+    <string name="feature_toptab_hide_extras_desc">Explorar, STEM, Tienda, Cerca, Series, Actividad y Temas.</string>
 </resources>
