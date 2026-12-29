@@ -10,7 +10,7 @@ import dev.ryan.tikratu.utils.log.ModuleLog;
 
 /** Diagnóstico temporal: registra las llamadas de los protocolos de descarga de TikTok. */
 public class DownloadTrace {
-    private static int lines;
+    private static int lines, stacks;
 
     public void block(ClassLoader cl) {
         for (String c : new String[]{"com.ss.android.ugc.aweme.share.download.protocol.DefaultDownloadAbilityProtocol",
@@ -34,6 +34,16 @@ public class DownloadTrace {
                         for (Object a : p.args) sb.append(cut(a)).append(" | ");
                         sb.append(") -> ").append(cut(p.getResult()));
                         ModuleLog.line("(TikRatu | DLTrace): " + sb);
+                        if ((tag.endsWith("MobProtocol.LJ") || tag.endsWith("MobProtocol.LJFF")) && stacks++ < 6) {
+                            StringBuilder st = new StringBuilder("(TikRatu | DLTrace): pila " + tag + ":");
+                            StackTraceElement[] es = new Throwable().getStackTrace();
+                            for (int i = 0; i < Math.min(es.length, 28); i++) {
+                                String c = es[i].getClassName();
+                                if (c.startsWith("dev.ryan") || c.startsWith("java.lang.reflect") || c.contains("LSPHooker") || c.contains("lsposed")) continue;
+                                st.append("\n    ").append(c).append('.').append(es[i].getMethodName()).append(':').append(es[i].getLineNumber());
+                            }
+                            ModuleLog.line(st.toString());
+                        }
                     }
                 });
                 n++;
