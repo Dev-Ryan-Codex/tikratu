@@ -74,6 +74,22 @@ public class DownloadNameBlocker {
                 });
                 n++;
             }
+            // LJIIIIZZ(id, url, nombre, carpeta): true = «ya descargado/en curso» y TikTok no vuelve a
+            // llamar a LIZJ, así que el panel no salía al repetir una descarga. Con el panel activo, false.
+            for (Method m : p.getDeclaredMethods()) {
+                Class<?>[] t = m.getParameterTypes();
+                if (m.getReturnType() != boolean.class || t.length != 4 || t[0] != String.class || t[3] != String.class) continue;
+                XposedBridge.hookMethod(m, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        if (!Boolean.TRUE.equals(param.getResult())) return;
+                        if (!RuntimeSettings.enabled(Prefs.KEY_DOWNLOAD_PICKER, true)) return;
+                        ModuleLog.line(TAG + m.getName() + " decía «ya descargado»; se fuerza una nueva descarga");
+                        param.setResult(false);
+                    }
+                });
+                n++;
+            }
             // La lista de URLs del vídeo (AwemeVideoDownloadAbilityProtocol.LJFF()): la mejor primero.
             Class<?> av = XposedHelpers.findClassIfExists("com.ss.android.ugc.trill.download.protocol.download.AwemeVideoDownloadAbilityProtocol", cl);
             if (av != null) {
