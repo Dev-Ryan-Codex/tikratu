@@ -68,7 +68,7 @@ final class DownloadPicker {
     static final class Choice {
         final String address; final boolean audio; final int height; final String codec; final int kbps; final long size;
         Choice(String a, boolean au, int h, String c, int k, long s) { address = a; audio = au; height = h; codec = c; kbps = k; size = s; }
-        String title() { return audio ? "Descargar audio" : height <= 0 ? "Calidad original" : height + "p"; }
+        String title() { return audio ? "Descargar audio" : "tikwm".equals(codec) ? "Original web" : height <= 0 ? "Calidad original" : height + "p"; }
         String detail() {
             StringBuilder sb = new StringBuilder();
             if (audio) sb.append("MP3");
@@ -103,9 +103,12 @@ final class DownloadPicker {
         final List<Choice> list = choices(aweme);
         if (list.isEmpty()) return false;
         final String author = author(aweme);
+        Object aidObj = call(aweme, "getAid");
+        final String aid = aidObj == null ? null : String.valueOf(aidObj);
+        final boolean tikwm = aid != null && dev.ryan.tikratu.Xposed.RuntimeSettings.enabled(dev.ryan.tikratu.utils.Prefs.KEY_DOWNLOAD_TIKWM, true);
         act.runOnUiThread(() -> {
             try {
-                sheet(act, list, new Picked() {
+                sheet(act, list, tikwm ? aid : null, author, new Picked() {
                     @Override public void video(String url) {
                         CHOSEN.put(protocol, url);
                         try {
@@ -315,7 +318,37 @@ final class DownloadPicker {
 
     // ---------- panel (gJHW.show) ----------
 
-    private static void sheet(Activity a, List<Choice> list, Picked picked) {
+    /**
+     * Algoritmo de TikTokDL (Tikwm.kt): la API pública de tikwm.com con hd=1 devuelve en "hdplay" la
+     * versión original de la web, que suele tener más resolución que las que ofrece la app.
+     */
+    static Choice tikwm(String aid, String author) {
+        try {
+            String link = "https://www.tiktok.com/@" + author + "/video/" + aid;
+            URL u = new URL("https://www.tikwm.com/api/?hd=1&url=" + java.net.URLEncoder.encode(link, "UTF-8"));
+            HttpURLConnection c = (HttpURLConnection) u.openConnection();
+            c.setConnectTimeout(8000); c.setReadTimeout(10000);
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36");
+            StringBuilder sb = new StringBuilder();
+            try (InputStream in = c.getInputStream()) {
+                byte[] buf = new byte[8192]; int r;
+                while ((r = in.read(buf)) > 0) sb.append(new String(buf, 0, r, "UTF-8"));
+            }
+            org.json.JSONObject j = new org.json.JSONObject(sb.toString());
+            if (j.optInt("code", -1) != 0) { ModuleLog.line(TAG + "tikwm: " + j.optString("msg")); return null; }
+            org.json.JSONObject d = j.optJSONObject("data");
+            if (d == null) return null;
+            String hd = d.optString("hdplay", "");
+            if (hd.isEmpty()) return null;
+            if (!hd.startsWith("http")) hd = "https://www.tikwm.com" + hd;
+            return new Choice(hd, false, 0, "tikwm", 0, d.optLong("hd_size", 0));
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "tikwm: " + t);
+            return null;
+        }
+    }
+
+    private static void sheet(Activity a, List<Choice> list, String tikwmAid, String author, Picked picked) {
         boolean dark = (a.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         final int page = dark ? 0xFF000000 : 0xFFF2F2F7, card = dark ? 0xFF1C1C1E : 0xFFFFFFFF;
         final int text = dark ? 0xFFFFFFFF : 0xFF000000, sub = dark ? 0x99EBEBF5 : 0x993C3C43;
@@ -364,6 +397,33 @@ final class DownloadPicker {
         body.setOrientation(LinearLayout.VERTICAL);
         LinearLayout videos = card(a, card), audios = card(a, card);
         boolean firstVideo = true;
+        if (tikwmAid != null) {
+            final TextView wait = new TextView(a);
+            wait.setText("Buscando HD original…"); wait.setTextColor(sub); wait.setTextSize(15);
+            wait.setGravity(Gravity.CENTER_VERTICAL);
+            wait.setMinHeight(dp(a, 64)); wait.setPadding(dp(a, 56), 0, dp(a, 16), 0);
+            videos.addView(wait, new LinearLayout.LayoutParams(-1, -2));
+            View div0 = new View(a);
+            div0.setBackgroundColor(blend(card, text, 0.08f));
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, Math.max(1, dp(a, 0.5f)));
+            dl.leftMargin = dp(a, 56);
+            videos.addView(div0, dl);
+            new Thread(() -> {
+                final Choice hd = tikwm(tikwmAid, author);
+                a.runOnUiThread(() -> {
+                    int i = videos.indexOfChild(wait);
+                    if (i < 0) return;
+                    videos.removeViewAt(i);
+                    if (hd == null) { videos.removeViewAt(i); return; }
+                    videos.addView(row(a, hd, false, "HD original", card, text, sub, 0xFF25C26E, v -> {
+                        if (done[0]) return;
+                        done[0] = true;
+                        d.dismiss();
+                        picked.video(hd.address);
+                    }), i);
+                });
+            }, "tikratu-tikwm").start();
+        }
         for (final Choice c : list) {
             LinearLayout target = c.audio ? audios : videos;
             if (target.getChildCount() > 0) {
@@ -373,7 +433,7 @@ final class DownloadPicker {
                 lp.leftMargin = dp(a, 56);
                 target.addView(div, lp);
             }
-            target.addView(row(a, c, !c.audio && firstVideo, card, text, sub, accent, v -> {
+            target.addView(row(a, c, !c.audio && firstVideo, null, card, text, sub, accent, v -> {
                 if (done[0]) return;
                 done[0] = true;
                 d.dismiss();
@@ -400,7 +460,8 @@ final class DownloadPicker {
         if (w != null) w.setLayout(-1, -2);
     }
 
-    private static View row(Activity a, Choice c, boolean best, int card, int text, int sub, int accent, View.OnClickListener click) {
+    private static View row(Activity a, Choice c, boolean best, String chipText, int card, int text, int sub, int accent, View.OnClickListener click) {
+        if (chipText != null) best = true;
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -421,7 +482,7 @@ final class DownloadPicker {
         line.addView(t);
         if (best) {
             TextView chip = new TextView(a);
-            chip.setText("Mejor calidad"); chip.setTextColor(Color.WHITE); chip.setTextSize(12);
+            chip.setText(chipText != null ? chipText : "Mejor calidad"); chip.setTextColor(Color.WHITE); chip.setTextSize(12);
             chip.setPadding(dp(a, 8), dp(a, 2), dp(a, 8), dp(a, 2));
             GradientDrawable cb = new GradientDrawable(); cb.setColor(accent); cb.setCornerRadius(dp(a, 10));
             chip.setBackground(cb);

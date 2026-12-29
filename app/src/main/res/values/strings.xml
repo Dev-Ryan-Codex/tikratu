@@ -401,6 +401,8 @@
     <string name="feature_force_h264_desc">Evita H.265 si da problemas de reproducción o calienta el teléfono.</string>
     <string name="feature_download_picker_title">Panel de calidad al descargar</string>
     <string name="feature_download_picker_desc">Al guardar un vídeo muestra todas sus calidades (resolución, códec, kbps y tamaño) y la opción de descargar solo el audio.</string>
+    <string name="feature_download_tikwm_title">HD original (tikwm)</string>
+    <string name="feature_download_tikwm_desc">Añade al panel la versión original de la web, que suele tener más resolución (hasta 1080p). Consulta el ID del vídeo en tikwm.com, como TikTokDL.</string>
     <string name="feature_download_hq_title">Descargar en la máxima calidad</string>
     <string name="feature_download_hq_desc">Guarda la versión de mayor bitrate del vídeo (H.264 si existe) en lugar de la comprimida para compartir.</string>
     <string name="feature_no_ai_watermark_title">Sin marca de IA al descargar</string>
