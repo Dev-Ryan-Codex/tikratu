@@ -84,7 +84,9 @@ public class DownloadNameBlocker {
                     if (!Modifier.isStatic(m.getModifiers()) || m.getParameterCount() != 1 || m.getReturnType() != void.class) continue;
                     XposedBridge.hookMethod(m, new XC_MethodHook() {
                         @Override protected void beforeHookedMethod(MethodHookParam param) {
-                            if (RuntimeSettings.enabled(Prefs.KEY_DOWNLOAD_PICKER, true)) BUILDING.set(true);
+                            if (!RuntimeSettings.enabled(Prefs.KEY_DOWNLOAD_PICKER, true)) return;
+                            BUILDING.set(true);
+                            fixOutName(param.args[0]);
                         }
                         @Override protected void afterHookedMethod(MethodHookParam param) { BUILDING.set(false); }
                     });
@@ -159,6 +161,38 @@ public class DownloadNameBlocker {
     }
 
     private static final ThreadLocal<Boolean> BUILDING = new ThreadLocal<>();
+
+    /**
+     * Nombre de salida del contexto de descarga (X.1PKi: ruta = LIZ() + LJ + LIZIZ). TikTok a veces lo
+     * genera como "null.mp4" y, si ya existe en la galería, la nueva descarga no se guarda. Se cambia por
+     * ID_hora para que cada descarga tenga su propio archivo.
+     */
+    static void fixOutName(Object ctx) {
+        try {
+            String dir = String.valueOf(XposedHelpers.callMethod(ctx, "LIZ"));
+            for (String f : new String[]{"LIZIZ", "LJ"}) {
+                Field fl = null;
+                for (Class<?> c = ctx.getClass(); c != null && fl == null; c = c.getSuperclass()) {
+                    try { fl = c.getDeclaredField(f); } catch (NoSuchFieldException ignored) { }
+                }
+                if (fl == null || fl.getType() != String.class) continue;
+                fl.setAccessible(true);
+                String v = (String) fl.get(ctx);
+                if (v == null || !v.contains(".")) continue;
+                String ext = v.substring(v.lastIndexOf('.'));
+                boolean broken = v.startsWith("null");
+                boolean taken = new java.io.File(dir, v).exists() || new java.io.File(android.os.Environment.getExternalStoragePublicDirectory("DCIM"), "Camera/" + v).exists();
+                if (!broken && !taken) continue;
+                Object aw = find(ctx, 2);
+                String aid = aw == null ? null : String.valueOf(XposedHelpers.callMethod(aw, "getAid"));
+                String name = (aid == null || "null".equals(aid) ? "tiktok" : aid) + "_" + System.currentTimeMillis() + ext;
+                fl.set(ctx, name);
+                ModuleLog.line(TAG + "nombre de salida " + v + " → " + name);
+            }
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "nombre de salida: " + t);
+        }
+    }
     private static boolean loggedHq;
     private static String lastPick = "";
     private static String lastDiag = "";
