@@ -11,8 +11,8 @@ android {
         applicationId "dev.ryan.tikratu"
         minSdkVersion 28
         targetSdk 34
-        versionCode 55
-        versionName '0.33.3'
+        versionCode 56
+        versionName '0.33.4'
     }
 
     // Llave de firma fija: sin esto cada build de CI usa una debug key nueva,

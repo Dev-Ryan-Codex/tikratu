@@ -74,6 +74,42 @@ public class DownloadNameBlocker {
                 });
                 n++;
             }
+            // X.1PKq.LIZIZ arma la cadena de descarga y, si el archivo de salida ya existe
+            // (new X.02kg(ruta).exists() → "out path is exits"), no añade el paso de descarga: al repetir
+            // una descarga no se llamaba a LIZJ y no salía el panel. Mientras se arma, «no existe».
+            Class<?> factory = XposedHelpers.findClassIfExists("X.1PKq", cl);
+            Class<?> fileCls = XposedHelpers.findClassIfExists("X.02kg", cl);
+            if (factory != null && fileCls != null) {
+                for (Method m : factory.getDeclaredMethods()) {
+                    if (!Modifier.isStatic(m.getModifiers()) || m.getParameterCount() != 1 || m.getReturnType() != void.class) continue;
+                    XposedBridge.hookMethod(m, new XC_MethodHook() {
+                        @Override protected void beforeHookedMethod(MethodHookParam param) {
+                            if (RuntimeSettings.enabled(Prefs.KEY_DOWNLOAD_PICKER, true)) BUILDING.set(true);
+                        }
+                        @Override protected void afterHookedMethod(MethodHookParam param) { BUILDING.set(false); }
+                    });
+                    n++;
+                }
+                Class<?> owner = fileCls;
+                Method exists = null;
+                for (; owner != null && exists == null; owner = owner.getSuperclass()) {
+                    try { exists = owner.getDeclaredMethod("exists"); } catch (NoSuchMethodException ignored) { }
+                }
+                if (exists != null) {
+                    XposedBridge.hookMethod(exists, new XC_MethodHook() {
+                        @Override protected void afterHookedMethod(MethodHookParam param) {
+                            if (!Boolean.TRUE.equals(BUILDING.get()) || !Boolean.TRUE.equals(param.getResult())) return;
+                            String path = String.valueOf(param.thisObject);
+                            if (!path.endsWith(".mp4")) return;
+                            ModuleLog.line(TAG + "ya existía " + path.substring(path.lastIndexOf('/') + 1) + "; se descarga de nuevo");
+                            param.setResult(false);
+                        }
+                    });
+                    n++;
+                }
+            } else {
+                ModuleLog.line(TAG + "sin fábrica de descarga (X.1PKq/X.02kg)");
+            }
             // LJIIIIZZ(id, url, nombre, carpeta): true = «ya descargado/en curso» y TikTok no vuelve a
             // llamar a LIZJ, así que el panel no salía al repetir una descarga. Con el panel activo, false.
             for (Method m : p.getDeclaredMethods()) {
@@ -122,6 +158,7 @@ public class DownloadNameBlocker {
         }
     }
 
+    private static final ThreadLocal<Boolean> BUILDING = new ThreadLocal<>();
     private static boolean loggedHq;
     private static String lastPick = "";
     private static String lastDiag = "";

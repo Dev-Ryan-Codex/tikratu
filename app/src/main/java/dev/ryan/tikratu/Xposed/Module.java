@@ -130,7 +130,6 @@ public class Module extends io.github.libxposed.api.XposedModule {
         new dev.ryan.tikratu.mods.interaction.GesturesBlocker().block(cl);
         new dev.ryan.tikratu.mods.ui.TabsBlocker().block(cl);
         new dev.ryan.tikratu.mods.media.DownloadNameBlocker().block(cl);
-        new dev.ryan.tikratu.mods.media.DownloadTrace().block(cl);
         new dev.ryan.tikratu.mods.interaction.StreakBlocker().block(cl);
         new dev.ryan.tikratu.mods.media.AvatarSaveBlocker().block(cl);
         new dev.ryan.tikratu.mods.interaction.MessagingBlocker().block(cl);
